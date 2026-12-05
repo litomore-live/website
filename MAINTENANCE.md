@@ -63,7 +63,10 @@ The caller requests a short-lived token with `actions: write` on `website`. The 
 
 ## Deploy with Cloudflare Pages
 
-The Pages project is named `litomore-live`. In Cloudflare's **Workers & Pages** dashboard, create a **Pages** project, choose **Connect to Git**, and authorize the Cloudflare Workers and Pages GitHub App for `litomore-live/website`.
+1. Open **Workers & Pages** in Cloudflare and select **Create application** if prompted.
+2. At the **bottom of the creation page**, follow the Cloudflare Pages link labeled **Get started** or **Continue to Pages**.
+3. In Pages, choose **Import an existing Git repository** → **GitHub**. Authorize access to `litomore-live/website`, select the repository, and choose **Begin setup**.
+4. Enter `litomore-live` as the project name, use the build settings below, and select **Save and Deploy**. After deployment, open the assigned `pages.dev` URL to verify the site. See [Cloudflare's Pages Git integration guide](https://developers.cloudflare.com/pages/get-started/git-integration/).
 
 | Git build setting | Value |
 | --- | --- |

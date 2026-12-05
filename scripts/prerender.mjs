@@ -1,0 +1,20 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { createServer } from 'vite';
+
+const template = await readFile('dist/index.html', 'utf8');
+const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' });
+try {
+  const { paths, renderHead, renderSitemap, render } = await server.ssrLoadModule('/src/render.tsx');
+  for (const path of [...paths, '/404/']) {
+    const html = template.replace('<!--page-head-->', () => renderHead(path))
+      .replace('<!--app-->', () => render(path));
+    const directory = path === '/404/' ? 'dist' : join('dist', path);
+    await mkdir(directory, { recursive: true });
+    await writeFile(join(directory, path === '/404/' ? '404.html' : 'index.html'), html);
+  }
+  await writeFile('dist/sitemap.xml', renderSitemap());
+  console.log('Pre-rendered %d pages and 404.html.', paths.length);
+} finally {
+  await server.close();
+}

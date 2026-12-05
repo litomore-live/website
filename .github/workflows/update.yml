@@ -1,0 +1,87 @@
+name: Update
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-content
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: website
+          persist-credentials: false
+
+      - name: Check out notes
+        uses: actions/checkout@v6
+        with:
+          repository: litomore-live/notes
+          path: litomore-live-notes
+          persist-credentials: false
+
+      - name: Check out voices
+        uses: actions/checkout@v6
+        with:
+          repository: litomore-live/voices
+          path: voices
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Sync content
+        id: sync
+        run: |
+          npm run sync:content
+          git add -A -- src/data/notes.json src/data/voices.json public/audio/
+          if git diff --cached --quiet; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo 'Website content is already up to date.'
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+            git diff --cached --stat
+          fi
+
+      - name: Build updated website
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          npm ci
+          npm run build
+
+      - name: Create website write token
+        id: app
+        if: steps.sync.outputs.changed == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.LITOMORE_LIVE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.LITOMORE_LIVE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Commit and push as the app
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BOT_LOGIN: ${{ steps.app.outputs.app-slug }}[bot]
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          bot_id=$(gh api "users/$BOT_LOGIN" --jq .id)
+          git config user.name "$BOT_LOGIN"
+          git config user.email "${bot_id}+${BOT_LOGIN}@users.noreply.github.com"
+          git commit -m "Update stream notes and voice samples"
+          gh auth setup-git --hostname github.com
+          git push origin "HEAD:refs/heads/$BRANCH"

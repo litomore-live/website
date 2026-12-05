@@ -1,0 +1,185 @@
+{
+  "notes": {
+    "2026-12-05": {
+      "sourceHash": "55d6442dd1d4eb8ac9e614f0f1896cac2917f6add53a0753dc76f0a46fb79926",
+      "titleEn": "Reviewing Kando logging and bringing stream notes and voices together",
+      "titleZh": "审查 Kando 的日志改动，把直播笔记和弹幕语音搬到同一个网站",
+      "summaryEn": "A Kando review narrowed a logging change to its migration path. Viewers can now choose a chat voice, and the new stream website brings voice samples, daily notes, and their sharing previews together.",
+      "summaryZh": "在审查 Kando 的改动时，我把日志处理限定在配置迁移的场景。观众现在可以发弹幕选声音，新网站也把语音试听、每日笔记和分享预览放到了一起。",
+      "bodyZh": "今天我审查了一条关于 Kando 的 `--list-menus` 命令的 AI 建议，看看它会怎样影响整个 CLI 的日志。我还让观众可以自己选择朗读 B 站弹幕的声音，并把语音试听和直播笔记放到了我的新主页上。\n\n## 审查 AI 建议时多问一句\n\n`kando --list-menus` 把菜单列表以 JSON 格式写到标准输出，方便其他应用读取。加载旧配置时哪怕多打一行日志，也可能让 `JSON.parse` 失败。AI 建议替换 CLI 进程里的 `globalThis.console`，把日志都转到标准错误。这让我想起以前用过的一条 ESLint 规则。只为了一条迁移提示，为什么要改变每个 `console.log` 的去向？看其他模块的人根本无从知道 CLI 把日志重定向了。[Unicorn 的 no-global-object-property-assignment 规则](https://github.com/sindresorhus/eslint-plugin-unicorn/blob/v75.0.0/docs/rules/no-global-object-property-assignment.md)\n\n迁移函数已经会返回 `didMigration`，我们就用这个值，让桌面应用记录迁移成功的消息，CLI 则输出菜单列表。单看 JSON，两种做法的结果可能完全一样。即使功能正常，这种影响全局的改动也可能就这样通过审查。以后看 AI 建议时，我想多问一句：这几行还会改变周围哪些代码的行为？[Kando PR #1637](https://github.com/kando-menu/kando/pull/1637)\n\n## 在 B 站弹幕里选声音\n\n现在可以试听语音选择器里的全部 31 个声音，复制播放按钮旁的命令，粘贴到弹幕里。我给三个 Siri 2 声音分别起了名字，方便大家在弹幕里区分。发 `/voice Siri 2 普通话` 可以选普通话，发 `/voice Siri 2 粤语` 可以选粤语，选好的声音还会读出提示。[语音选择器](https://litomore.live/voices/) · [语音选择器改动](https://github.com/litomore-live/voices/commit/064ac035e723881e177e3dfcf0369784d22530fc)\n\n观众默认每天可以换三次声音。作为主播，我可以发 `/voice @小明 彬彬`，不占用小明的次数。我把观众在弹幕里选的声音和当天的切换次数迁移到了 SQLite。现在每次切换都会一起保存声音和次数，所以即使我正在 JSON 里编辑读音或个人次数限制，观众也能照常切换。[弹幕命令与存储](https://github.com/litomore-live/blivechat-say/blob/21359583c40474abf5c02b81b3e8e0ac71d9c320/README.md#change-your-voice-in-chat)\n\n### 锁定观众的声音\n\n想锁定声音时，我会设置 `users[\"小明\"].voice`，这个字段位于 `config.json`。保存文件后，这个声音就会写入 SQLite。锁定期间，无论是小明自己的 `/voice` 命令还是我的主播命令，都不会改变声音或当天的次数。只要删除 `voice` 字段就能解锁，小明在下一次切换前仍会沿用当前声音。[声音锁定说明](https://github.com/litomore-live/blivechat-say/blob/bb0698d48d4e4a2e7f8b8956f8c927540ae794fc/README.md#lock-or-unlock-a-viewers-voice)\n\n我为之前手动设置过声音的九位观众执行了 `npm start -- --migrate-initial-voices`。九个人都保留了原来的声音，现在也可以自己发弹幕切换。各自的读音设置仍在 JSON 里。[迁移实现](https://github.com/litomore-live/blivechat-say/commit/bb0698d48d4e4a2e7f8b8956f8c927540ae794fc)\n\n### 用 Vite 重建语音选择器\n\n我发现，即便改过样式，选择器请求的也一直是 `styles.css`。我把网站迁移到了 Vite 8.4.1、React 和 TypeScript。现在生产构建会把内容哈希写进 CSS 和 JavaScript 文件名，文件一变就有新的 URL，浏览器下次加载页面时就能拿到更新。[语音选择器迁移](https://github.com/litomore-live/voices/commit/f8d86bf7e7c232b27acb6dab1b9f609ec8750608)\n\n我把全部 31 张语音卡片都放在初始 HTML 里，React 加载时就能浏览。我在 GitHub Pages 使用的 `/voices/` 路径下测试了生产构建，确认可以组合筛选条件、切换试听并复制弹幕命令。现在想在本地试用，进入网站仓库运行 `npm ci` 和 `npm run dev` 即可。[本地开发指南](https://github.com/litomore-live/website/blob/4e5af222fc62d92d5eb87c497538e5084d63e3e8/CONTRIBUTING.md#develop-locally)\n\n## 直播笔记和弹幕语音有了共同的主页\n\n我买下了 `litomore.live`，做了一个英文主页。大家可以在上面查找直播里提到的链接，也可以先试听再选弹幕声音。我把选择器搬了过去，并从 `voices` 仓库移除了旧的 React 网站、Vite 构建和 GitHub Pages 工作流。CLI、语音合成、语音目录和 MP3 仍由我在那个仓库维护。清理后，10 项测试全部通过。我还核对了网站导入的 31 个公开声音，每个样本都和原文件逐字节相同。[直播笔记](https://litomore.live/notes/) · [弹幕语音](https://litomore.live/voices/) · [Voices 仓库清理](https://github.com/litomore-live/voices/commit/d0530fc3dda0f7e1e236264aabf395f089cb4898)\n\n现在每篇笔记都在日期下方用一行 `<!-- website-title: ... -->` 注释保存网站标题。我可以边改正文边改标题，GitHub 渲染 Markdown 时会隐藏这条注释。笔记、语音数据或音频样本有变动，就会通过 GitHub App 触发网站更新。工作流同步两个来源、构建网站，并在内容有变化时提交快照。[内容同步脚本](https://github.com/litomore-live/website/blob/4e5af222fc62d92d5eb87c497538e5084d63e3e8/scripts/sync-content.mjs) · [更新工作流](https://github.com/litomore-live/website/blob/4e5af222fc62d92d5eb87c497538e5084d63e3e8/.github/workflows/update.yml)\n\n## 分享直播链接时会看到什么\n\n分享某天的笔记时，预览会显示当天的标题、日期和首段。我关掉 JavaScript 检查了生成的 HTML，确保链接预览服务可以直接读取。我为主页、笔记和语音各做了一张 1200 × 630 的像素画分享卡片，还做了一张 1280 × 640 的深色 GitHub 仓库预览图。我把可编辑模板和设计提示词留在了素材仓库，以后可以用它们重新生成卡片。[页面元数据](https://github.com/litomore-live/website/blob/4e5af222fc62d92d5eb87c497538e5084d63e3e8/src/metadata.tsx) · [分享卡片](https://github.com/litomore-live/website/tree/4e5af222fc62d92d5eb87c497538e5084d63e3e8/public/social)\n"
+    },
+    "2026-12-04": {
+      "sourceHash": "215dac8989b39b62619ab52aed03a22383cbba70ac1eecf3b5c53ec1be42b0a3",
+      "titleEn": "Tracing a Shields commit and weighing how to publish Danger warnings",
+      "titleZh": "追查 Shields 的提交署名，权衡如何展示 Danger 警告",
+      "summaryEn": "A merge queue explained an unexpected bot byline on a Simple Icons update. A Shields PR sets a consistent author, while a separate Danger review weighs how to keep fork PR warnings visible with limited permissions.",
+      "summaryZh": "我查明了 Simple Icons 更新为何署名为合并队列机器人，并在 Shields 提交 PR 统一作者署名。我还在权衡如何用有限的权限让来自 fork 的 PR 警告出现在审查者眼前。",
+      "bodyZh": "今天我在 Shields 里追查了一个意外出现的提交作者，并开了一个 PR，让自动更新 Simple Icons 时使用一致的署名。我也在权衡要不要从 DangerJS 工作流中移除 `pull_request_target`。\n\n## 为什么合并队列成了提交作者\n\n我发现，`github-actions[bot]` 开了一个 PR，把 `simple-icons` 更新到 16.39.0，但提交作者却写着 `github-merge-queue[bot]`。运行日志解释了原因。GitHub Actions 按每周计划触发工作流，而 `create-pull-request` 会把这次运行的 `github.actor` 用作作者，恰好就是合并队列的机器人。[Shields PR #12354](https://github.com/badges/shields/pull/12354) · [定时运行记录](https://github.com/badges/shields/actions/runs/47331352357) · [Action 的默认设置](https://github.com/peter-evans/create-pull-request/blob/v8/action.yml#L22-L31)\n\n我开了 PR #12355，把 action 的 `author` 参数设为 `github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>`。这样无论定时还是手动运行，作者都与原有的提交者一致。加号前的数字是这个机器人固定的 GitHub 账号 ID。使用这种地址，即使用户名改变，GitHub 也能把提交关联到同一个账号。[Shields PR #12355](https://github.com/badges/shields/pull/12355) · [GitHub 的 noreply 邮箱格式](https://docs.github.com/en/account-and-profile/reference/email-addresses-reference#your-noreply-email-address)\n\n## 让审查者在 PR 里看到警告\n\n我还在权衡要不要让 Danger 停用 `pull_request_target`。这个工作流如果获准使用该事件，就能直接在来自 fork 的 PR 讨论中发布警告。我们的任务检出默认分支，但安装依赖并运行 Danger 时，所用令牌可以写入仓库的 PR 和检查结果。如果改成只读的 `pull_request` 任务，可以运行 `npm run danger -- ci --text-only --failOnErrors`，把结果保存在日志中。不过 GitHub 没有“通过但有警告”这种状态。审查者看到绿色的 Danger 检查，很容易漏掉警告。[Shields 工作流](https://github.com/badges/shields/blob/c806290ae34e6e8f585d88b371f2087e4f5d3978/.github/workflows/danger.yml) · [Danger CLI 选项](https://github.com/danger/danger-js/blob/14.1.0/source/commands/utils/sharedDangerfileArgs.ts#L37-L57) · [社区讨论](https://github.com/orgs/community/discussions/9875)\n\n我数了一下，有 11 条警告规则和两条失败规则。如果把所有警告都算成失败，完全有效的改动也会被判错。例如，仅仅编辑一个 npm 脚本就可能触发锁文件警告，即便依赖并没有变化。我在考虑让 Danger 保持只读，再由单独的 `workflow_run` 任务核实 PR 和提交，然后把结果作为评论发布。这样只有发布任务有写权限，代价是要多维护一个工作流。[Shields 规则](https://github.com/badges/shields/blob/c806290ae34e6e8f585d88b371f2087e4f5d3978/dangerfile.js) · [GitHub 的 workflow_run 文档](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run)\n"
+    },
+    "2026-12-03": {
+      "sourceHash": "f877ca53285c109bb8c49be873d726e7c8fc4884b676e8f23e4e375a94db9d0e",
+      "titleEn": "Sharing stream resources, improving chat speech, and reviewing PR labels",
+      "titleZh": "整理直播资源、改进弹幕朗读并审视 PR 标签自动化",
+      "summaryEn": "The stream hub gained dated notes and reusable artwork, and the voice picker grew to 31 samples alongside speech and reconnection improvements. Two failed Simple Icons workflows prompted a proposal to retire automatic PR labels.",
+      "summaryZh": "我按日期整理了直播笔记，公开了可复用的美术素材，把试听声音增加到 31 个，也改进了弹幕朗读与断线重连。Simple Icons 两个工作流失败后，我提议停用 PR 自动标签。",
+      "bodyZh": "今天我把直播资源集中到了一处，分享了封面的制作方法，改进了弹幕里名字和消息的朗读效果，还调查了 Simple Icons 两个工作流失败的原因。\n\n## GitHub 上的 LitoMore Live\n\n我重新整理了 LitoMore Live 的主页。现在可以从那里找到笔记、试用语音选择器，以及浏览我会陆续分享的直播设计。我也开始按直播日期归档笔记。如果记得哪场直播提到了某个工具，就能直接翻到当天的笔记找链接。[LitoMore Live](https://github.com/litomore-live) · [直播笔记](https://github.com/litomore-live/notes)\n\n## 直播美术素材\n\n我公开了组织头像、个人资料封面，以及制作它们时用的提示词。这些美术素材以 CC0 发布，欢迎复用。[素材和提示词](https://github.com/litomore-live/assets#readme)\n\n我还分享了怎样从一张图做出两种尺寸的直播封面。先做一张 2048 × 1536 的母图，把标题和角色的脸放在居中的 1920 × 1080 区域里，这样裁切后两者都能保留下来。[直播封面指南和可复用的提示词](https://github.com/litomore-live/assets/blob/main/covers/live/README.md)\n\n## B 站弹幕语音\n\n我给选择器新增了 13 个 Microsoft Edge TTS 声音，试听样本总数到了 31 个。可以先试听，再把想用来朗读自己弹幕的声音 ID 发给我。如果你自己开直播，给 `blivechat-say` 安装可选的 Edge TTS 依赖后，就能用复制的 ID（例如 `edge:zh-CN-XiaoxiaoNeural`）设置 `default.voice` 或某位观众的声音。[语音选择器](https://voices.litomore.me) · [插件设置](https://github.com/litomore-live/blivechat-say#install-and-try-a-voice)\n\n如果直播电脑在睡眠期间断开弹幕连接，`blivechat-say` 现在会清空待朗读队列，并自动重连。恢复直播时，大家听到的就是新消息。[断线重连行为](https://github.com/litomore-live/blivechat-say/commit/bd64ab95775599d91be5f1e6088bbc98a5106689)\n\n### 更流畅的声音切换和自定义读音\n\n当 `blivechat-say` 用一个声音念观众的名字、再用另一个声音读消息时，我现在会把两部分一起交给 `voices`。在 macOS 上，支持的系统声音可以共用一个语音合成器，从而缩短名字和消息之间的停顿。[弹幕播报改动](https://github.com/litomore-live/blivechat-say/commit/cfc58ff97cb07d1f247782d2d7fb0c99236447e7) · [macOS 语音改动](https://github.com/litomore-live/voices/commit/0c62eccceddf8f279b8f4725cbd76d661ae252d9)\n\n我还给弹幕和醒目留言加了自定义读音。你可以把 `\"B站\": \"哔哩哔哩\"` 加到自己直播间的 `default.replacements` 中来展开这个简称，也可以添加 `\"[doge]\": \"\"` 来跳过这个表情。在 `users` 下填入观众的准确昵称，再用 `replacements` 单独覆盖他们的读音。也可以用 `spokenName` 指定每次播报时该怎么称呼他们。保存配置后，新读音就会用于后续消息。[自定义读音和示例](https://github.com/litomore-live/blivechat-say#custom-readings)\n\n## 我为什么提议停用 Simple Icons 的 PR 自动打标签功能\n\n我们的两个 PR 标签工作流都在任务开始前就失败了。两次运行的报错都指向 12 月 2 日生效的一项 GitHub Actions 改动。现在，受影响的公开仓库会默认阻止 `pull_request_target`。我们可以对这两个工作流放行，但这个事件带有目标仓库的权限，而任务又会使用 GitHub App 令牌编辑标签。只为这点方便，我更愿意保留 GitHub 的默认保护。[GitHub 公告](https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/) · [失败的标签工作流](https://github.com/simple-icons/simple-icons/actions/runs/47054276310)\n\n我们很少用项目看板，把 PR 按优先级放进不同列的代码也早就停用了。如果以后再用看板，手动设优先级就够了。我开了一个 PR，移除新建 PR 时自动打标签、关闭或合并时清理标签的逻辑。普通 issue 关闭时仍会清理其标签。[Simple Icons PR #15208](https://github.com/simple-icons/simple-icons/pull/15208)\n"
+    }
+  },
+  "voices": {
+    "binbin-enhanced": {
+      "sourceHash": "88af444a5c853c52690c41141e4fc7aaed8e7b8b6451bce70c585c6900ae21a3",
+      "labelZh": "彬彬",
+      "greetingEn": "Hello! My name is Binbin."
+    },
+    "dongmei-enhanced": {
+      "sourceHash": "7c83b90e5b5a95825de05aae886dfc95c068f135533e502ef2946964a0417104",
+      "labelZh": "冬梅",
+      "greetingEn": "Hello! My name is Dongmei."
+    },
+    "panpan-premium": {
+      "sourceHash": "86e61bd24e7e6ef6f06551a6665516a3213d1a4c321ef446942f86d9c5e606c6",
+      "labelZh": "盼盼",
+      "greetingEn": "Hello! My name is Panpan."
+    },
+    "haohao-enhanced": {
+      "sourceHash": "7716ba7c707016ccbecc0fa1fe8e52e632c3bb1c46f616846a613759cf43dfd7",
+      "labelZh": "浩浩",
+      "greetingEn": "Hello! My name is Haohao."
+    },
+    "lilian-premium": {
+      "sourceHash": "2ae981ab5414bd085870722dfe24774c4354ae55711470b93807916a697f999a",
+      "labelZh": "黎潋",
+      "greetingEn": "Hello! My name is Lilian."
+    },
+    "meijia-chinese-taiwan": {
+      "sourceHash": "a115d53055956771b4f477285f821e49816cbb180d0fd573677546c37a864a31",
+      "labelZh": "美佳",
+      "greetingEn": "Hello! My name is Meijia."
+    },
+    "sinji": {
+      "sourceHash": "e934c8e1eaf4836c17acabd4664f87e85c1611a61377c88e5067d3192461ff5b",
+      "labelZh": "善怡",
+      "greetingEn": "Hello! My name is Sinji."
+    },
+    "tingting-chinese-china-mainland": {
+      "sourceHash": "97c2595119f9cca46919670eab01a46601f8626926eb038f5bc90254dd41aedd",
+      "labelZh": "婷婷",
+      "greetingEn": "Hello! My name is Tingting."
+    },
+    "wing-premium": {
+      "sourceHash": "ae956bf31bca6a2be281f74955269f4427aaa85c3efe2e75a8b0ac8631bd9855",
+      "labelZh": "Wing",
+      "greetingEn": "Hello! My name is Wing."
+    },
+    "yu-shu-enhanced": {
+      "sourceHash": "970e0bd444f6e488092ee3d520415cb110fb1acadd2566616a239512cb9f7062",
+      "labelZh": "Yu-Shu 增强版",
+      "greetingEn": "Hello! My name is Yu-Shu."
+    },
+    "yue-premium": {
+      "sourceHash": "4be16ee8cd02af98430e197c293f2a8f68c7ee82da07342efa63f7ab06de4614",
+      "labelZh": "月",
+      "greetingEn": "Hello! My name is Yue."
+    },
+    "yun-premium": {
+      "sourceHash": "6463b56f205896c28139515cb68b52a1940b41f427c6810f76ddff36a5561878",
+      "labelZh": "Yun",
+      "greetingEn": "Hello! My name is Yun."
+    },
+    "siri-zh-cn-2": {
+      "sourceHash": "4d1cc6256fb2a521e3e01a6286293de6f80e6b2837b7a63fd5f1cb6f7f011eb9",
+      "labelZh": "Siri 2 普通话",
+      "greetingEn": "Hello! I’m Siri voice 2."
+    },
+    "siri-zh-cn-3": {
+      "sourceHash": "50a5d92295ad04a0a2919d921f7e1d2cb8e520a1b0875284ebc3e1b0cab35941",
+      "labelZh": "Siri 3",
+      "greetingEn": "Hello! I’m Siri voice 3."
+    },
+    "siri-zh-cn-4-natural": {
+      "sourceHash": "e96752b70e912603fc93de82ad0ee425f9723ba0076d94820d003c72a69947f0",
+      "labelZh": "Siri 4（Natural）",
+      "greetingEn": "Hello! I’m Siri voice 4."
+    },
+    "siri-zh-tw-2": {
+      "sourceHash": "aa5e2223dceca1366069af673968bd22f13aa6da3172f8d895c354f82e9aa44e",
+      "labelZh": "Siri 2 台湾口音",
+      "greetingEn": "Hello! I’m Siri voice 2."
+    },
+    "siri-yue-hk-1": {
+      "sourceHash": "2a719a54bc8ef6c74ca884506feaa7475fdf65d2738e526d95d903324e9837b3",
+      "labelZh": "Siri 1",
+      "greetingEn": "Hello! I’m Siri voice 1."
+    },
+    "siri-yue-hk-2": {
+      "sourceHash": "6d21f8d2620584014b60ffe835fb555f39a048f3d7801337adcda1965ecf477d",
+      "labelZh": "Siri 2 粤语",
+      "greetingEn": "Hello! I’m Siri voice 2."
+    },
+    "edge-xiaoxiao": {
+      "sourceHash": "b8a00701b01b11acde5cc912bb8bb246ae484f4b752151429ffd69aa97352a1b",
+      "labelZh": "晓晓",
+      "greetingEn": "Hello! My name is Xiaoxiao."
+    },
+    "edge-xiaoyi": {
+      "sourceHash": "bff53480d8451b305ad2d53e2239efd9ddd533b53258a6fd755f6e692afd5aa6",
+      "labelZh": "晓伊",
+      "greetingEn": "Hello! My name is Xiaoyi."
+    },
+    "edge-yunjian": {
+      "sourceHash": "765b1d8151143fb3d3f9d247106cac758b34c5dddc3a466e0fc232c574bae39c",
+      "labelZh": "云健",
+      "greetingEn": "Hello! My name is Yunjian."
+    },
+    "edge-yunxi": {
+      "sourceHash": "4b215b6001fc47b3d784c6263ca65ee1a5df76ff020c81815cf990e393fb835f",
+      "labelZh": "云希",
+      "greetingEn": "Hello! My name is Yunxi."
+    },
+    "edge-yunxia": {
+      "sourceHash": "aeabd49b0c004d347bb687fa66859eb703263335ec65ac5009c35c6283b40960",
+      "labelZh": "云夏",
+      "greetingEn": "Hello! My name is Yunxia."
+    },
+    "edge-yunyang": {
+      "sourceHash": "f8dd9581b6ef4da04c780039239c430a165700f93b5ce25f9ac039a75ad64ec2",
+      "labelZh": "云扬",
+      "greetingEn": "Hello! My name is Yunyang."
+    },
+    "edge-xiaobei": {
+      "sourceHash": "a6e70a25fe4770de5f77915c8cf9d8ee8149f99e4150083473f304949481330e",
+      "labelZh": "晓北",
+      "greetingEn": "Hello! My name is Xiaobei."
+    },
+    "edge-xiaoni": {
+      "sourceHash": "b98ea0ee75cdfc09df5b94ab435182a24ad82bb1a9d9222073314264db89bb3f",
+      "labelZh": "晓妮",
+      "greetingEn": "Hello! My name is Xiaoni."
+    },
+    "edge-hiugaai": {
+      "sourceHash": "b6aec162659ade10c634da4a0c4846b3fc0413d98bc4f6329a07f3448e350f05",
+      "labelZh": "曉佳",
+      "greetingEn": "Hello! My name is HiuGaai."
+    },
+    "edge-hiumaan": {
+      "sourceHash": "ac0f8cb7d2aece7e079926eb87cb108fadfd58f6eb65c8230146479250881d15",
+      "labelZh": "曉曼",
+      "greetingEn": "Hello! My name is HiuMaan."
+    },
+    "edge-wanlung": {
+      "sourceHash": "c3c6065794ab559765ec9ef823141c754de36d81ada7ad835bb5fd41c6681863",
+      "labelZh": "雲龍",
+      "greetingEn": "Hello! My name is WanLung."
+    },
+    "edge-hsiaochen": {
+      "sourceHash": "da13866a9c5cff4fa2745a6d08c00ab35bbf5384a503e9e19c005c3fe753b76f",
+      "labelZh": "曉臻",
+      "greetingEn": "Hello! My name is HsiaoChen."
+    },
+    "edge-hsiaoyu": {
+      "sourceHash": "d636b693bd485fbaaccaf86ef87cb3328faa071b7a7cb65659d46f271a4044e9",
+      "labelZh": "曉雨",
+      "greetingEn": "Hello! My name is HsiaoYu."
+    }
+  }
+}

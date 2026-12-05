@@ -5,9 +5,10 @@ import { createServer } from 'vite';
 const template = await readFile('dist/index.html', 'utf8');
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' });
 try {
-  const { paths, renderHead, renderSitemap, render } = await server.ssrLoadModule('/src/render.tsx');
+  const { paths, localeOf, renderHead, renderSitemap, render } = await server.ssrLoadModule('/src/render.tsx');
   for (const path of [...paths, '/404/']) {
-    const html = template.replace('<!--page-head-->', () => renderHead(path))
+    const html = template.replace('<html lang="en">', '<html lang="' + localeOf(path) + '">')
+      .replace('<!--page-head-->', () => renderHead(path))
       .replace('<!--app-->', () => render(path));
     const directory = path === '/404/' ? 'dist' : join('dist', path);
     await mkdir(directory, { recursive: true });

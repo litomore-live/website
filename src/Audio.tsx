@@ -1,6 +1,7 @@
+import { useLocale } from './locale';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play, Volume2 } from 'lucide-react';
-import { voices, type Voice } from './content';
+import { content, type Voice } from './content';
 
 export function usePlayer() {
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -44,6 +45,8 @@ export function Waveform() {
 }
 
 export function SamplePlayer() {
+  const { locale, t } = useLocale();
+  const { voices } = content[locale];
   const [index, setIndex] = useState(Math.max(0, voices.findIndex(voice => voice.id === 'edge-xiaoxiao')));
   const voice = voices[index];
   const player = usePlayer();
@@ -53,13 +56,13 @@ export function SamplePlayer() {
     setIndex((index + offset + voices.length) % voices.length);
   }
   return <div className={'sample-player' + (playing ? ' playing' : '')}>
-    <div className="sample-head"><div><span className="sample-label"><Volume2 size={13}/> SAMPLE PLAYER</span>
+    <div className="sample-head"><div><span className="sample-label"><Volume2 size={13}/> {t('SAMPLE PLAYER')}</span>
       <strong>{voice.label}</strong><small>{voice.series} · {voice.dialect}</small></div>
-      <button className="sample-play" aria-label={playing ? 'Stop preview' : 'Play ' + voice.label} onClick={() => player.toggle(voice)}>
+      <button className="sample-play" aria-label={playing ? t('Stop preview') : t('Play') + ' ' + voice.label} onClick={() => player.toggle(voice)}>
         {playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button></div>
     <div className="sample-controls"><Waveform/><span className="time">0:{String(Math.round(voice.duration)).padStart(2, '0')}</span>
-      <button onClick={() => step(-1)} aria-label="Previous voice"><ChevronLeft size={17}/></button>
-      <button onClick={() => step(1)} aria-label="Next voice"><ChevronRight size={17}/></button></div>
-    {player.failed === voice.id && <p role="status">Playback failed. <a href={voice.audio}>Open audio file</a></p>}
+      <button onClick={() => step(-1)} aria-label={t('Previous voice')}><ChevronLeft size={17}/></button>
+      <button onClick={() => step(1)} aria-label={t('Next voice')}><ChevronRight size={17}/></button></div>
+    {player.failed === voice.id && <p role="status">{t('Playback failed.')} <a href={voice.audio}>{t('Open audio file')}</a></p>}
   </div>;
 }

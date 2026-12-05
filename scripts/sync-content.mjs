@@ -15,10 +15,10 @@ for (const file of entries.sort().reverse()) {
   const date = match[2];
   const markdown = await readFile(join(notesDir, file), 'utf8');
   const content = markdown.replace(/^# [^\r\n]+(?:\r?\n|$)/, '');
-  const metadata = /^(?:[ \t]*\r?\n)*<!--[ \t]*website-title:[ \t]*([^\r\n]*?)[ \t]*-->[ \t]*(?:\r?\n|$)/.exec(content);
-  const body = content.slice(metadata?.[0].length ?? 0).replace(/^(?:[ \t]*\r?\n)+/, '');
-  const title = metadata?.[1].trim() || body.match(/^##[ \t]+(.+)$/m)?.[1].trim() || date;
-  notes.push({ date, file: 'notes/' + file, title, body });
+  // Drop legacy editorial metadata before the body is sent for localization.
+  const body = content.replace(/^(?:[ \t]*\r?\n)*<!--[ \t]*website-title:[^\r\n]*?-->[ \t]*(?:\r?\n|$)/, '')
+    .replace(/^(?:[ \t]*\r?\n)+/, '');
+  notes.push({ date, file: 'notes/' + file, body });
 }
 
 const readJson = async name => JSON.parse(await readFile(join(voicesRoot, name), 'utf8'));

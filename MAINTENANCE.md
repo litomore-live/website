@@ -4,11 +4,10 @@
 
 The repository includes the notes, voice catalog, and audio samples needed to build the site. LitoMore writes the stream notes in [litomore-live/notes](https://github.com/litomore-live/notes). The voice catalog, chat command names, exclusions, audio samples, and text-to-speech implementation live in [litomore-live/voices](https://github.com/litomore-live/voices).
 
-Update the two local checkouts to the revisions you want to publish. The sync script reads `../litomore-live-notes` and `../voices` by default. Run the sync and build commands from the website repository.
+Update the two local checkouts to the revisions you want to publish. The sync script reads `../litomore-live-notes` and `../voices` by default. Run the sync command from the website repository. Then follow the [local agent instructions](AGENTS.md#local-updates) to prepare, translate, validate, and build the snapshot.
 
 ```sh
 npm run sync:content
-npm run build
 ```
 
 For checkouts elsewhere, pass their paths to the sync command.
@@ -17,13 +16,18 @@ For checkouts elsewhere, pass their paths to the sync command.
 NOTES_DIR=/path/to/notes VOICES_DIR=/path/to/voices npm run sync:content
 ```
 
-Review the changes under `src/data/` and `public/audio/`. The site serves the audio files directly. Voice cards use English names, while each chat command uses the upstream `displayName` so viewers can paste it into chat exactly as shown.
+Review the changes under `src/data/` and `public/audio/`. The site serves the audio files directly. Voice cards use the selected language. Each chat command uses the upstream `displayName` so viewers can paste it into chat exactly as shown.
 
-Notes appear newest first. The sync script reads the English title from a single-line `<!-- website-title: Title -->` comment below the date heading in the source Markdown. The comment stays out of the article body. For notes without a title, the script uses the first second-level heading, then the date if there is no such heading. Links to the old voice picker in the original notes open the voice library on this site.
+Notes appear newest first. The agent derives both titles and summaries from the full article body and translates the Markdown into Simplified Chinese. Import discards the legacy title comment under the date heading. Localized content lives in `src/data/localization.json`. Each entry records the hash of its source text so unrelated changes preserve manual edits. English pages use the original URLs and Chinese pages use `/zh/`.
+
 
 ## Trigger an update from another repository
 
 The website accepts `workflow_dispatch` on its default branch. Each run fetches the latest default branches of both content repositories. When the snapshot changes and the build passes, the GitHub App commits and pushes it to the website's default branch as `<app-slug>[bot]`. Updates run serially. An unchanged snapshot skips the build and commit. See the [Update workflow](.github/workflows/update.yml).
+
+### Configure Copilot translation
+
+Set the website repository’s Actions secret `COPILOT_GITHUB_TOKEN` to a personal fine-grained PAT with **Account permissions → Copilot Requests → Read** on the licensed personal account. The existing Update workflow calls the [localization workflow](.github/workflows/localize.md) only when there is text to process. Both GitHub and local agents use the editorial rules in [AGENTS.md](AGENTS.md). After changing the workflow Markdown, run `gh aw compile localize` and include its generated lockfile. Failed translations or builds stop publication. Dispatch Update again to retry against the latest source revisions.
 
 ### Configure the GitHub App
 

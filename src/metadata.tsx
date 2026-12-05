@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { fromMarkdown } from 'mdast-util-from-markdown';
-import { toString } from 'mdast-util-to-string';
-import { normalize, notes, pageTitle, paths, voices, type Note } from './content';
+import { content, pageTitle, paths } from './content';
+import { basePath, localeOf, locales, localPath, translate } from './locale';
 
 const origin = 'https://litomore.live';
 const brand = 'LitoMore Live';
@@ -15,39 +14,40 @@ const sections = {
     imageAlt: 'Stream notes in mint pixel lettering beside the streamer and a pixel notebook.',
   },
   voices: {
-    description: `Listen to ${voices.length} Chinese voice samples, filter by region and dialect, and copy a command to choose how your Bilibili chat messages sound.`,
     imageAlt: 'Chat voices in pink pixel lettering beside the streamer and a pixel sound wave.',
   },
-};
-
-function noteDescription(note: Note) {
-  const paragraph = fromMarkdown(note.body).children.find(node => node.type === 'paragraph');
-  const text = paragraph && toString(paragraph, { includeHtml: false }).replace(/\s+/g, ' ').trim();
-  return `${note.date} · ${text || note.title}`;
-}
+} as const;
 
 export function renderHead(path: string) {
-  const page = normalize(path);
+  const locale = localeOf(path);
+  const page = localPath(path, locale);
+  const base = basePath(path);
+  const { notes, voices } = content[locale];
   const title = pageTitle(page);
   if (!paths.includes(page)) return renderToStaticMarkup(<>
     <title>{title}</title><meta name="robots" content="noindex"/>
   </>);
 
   const note = notes.find(item => item.url === page);
-  const section = page === '/' ? 'home' : page === '/voices/' ? 'voices' : 'notes';
-  const { imageAlt } = sections[section];
-  const description = note ? noteDescription(note) : sections[section].description;
+  const section = base === '/' ? 'home' : base === '/voices/' ? 'voices' : 'notes';
+  const imageAlt = translate(locale, sections[section].imageAlt);
+  const voiceDescription = locale === 'en'
+    ? `Listen to ${voices.length} Chinese voice samples, filter by region and dialect, and copy a command to choose how your Bilibili chat messages sound.`
+    : `试听 ${voices.length} 个中文声音，按地区和方言筛选，复制命令选择朗读哔哩哔哩弹幕的声音。`;
+  const description = note?.summary ?? (section === 'voices' ? voiceDescription : translate(locale, sections[section].description));
   const url = origin + page;
   const image = origin + '/social/' + section + '.png';
   const structuredData = note ? {
     '@type': 'BlogPosting', headline: note.title, dateCreated: note.date, mainEntityOfPage: url,
     author: { '@type': 'Person', name: 'LitoMore' },
-  } : { '@type': page === '/' ? 'WebSite' : 'CollectionPage', name: title };
+  } : { '@type': base === '/' ? 'WebSite' : 'CollectionPage', name: title };
 
   return renderToStaticMarkup(<>
     <title>{title}</title>
     <meta name="description" content={description}/>
     <link rel="canonical" href={url}/>
+    {locales.map(language => <link key={language} rel="alternate" hrefLang={language} href={origin + localPath(base, language)}/>)}
+    <meta property="og:locale" content={locale === 'en' ? 'en_US' : 'zh_CN'}/>
     <meta property="og:type" content={note ? 'article' : 'website'}/>
     <meta property="og:site_name" content={brand}/>
     <meta property="og:title" content={title}/>
@@ -64,7 +64,7 @@ export function renderHead(path: string) {
     <meta name="twitter:image" content={image}/>
     <meta name="twitter:image:alt" content={imageAlt}/>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html:
-      JSON.stringify({ '@context': 'https://schema.org', ...structuredData, url, image, description, inLanguage: 'en' })
+      JSON.stringify({ '@context': 'https://schema.org', ...structuredData, url, image, description, inLanguage: locale })
         .replaceAll('<', '\\u003c'),
     }}/>
   </>);

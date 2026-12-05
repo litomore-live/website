@@ -30,16 +30,28 @@ button, a, select, input { -webkit-tap-highlight-color: transparent; }
 .skip-link:focus { top: 10px; }
 .site-header { background: #fffdff; border-bottom: var(--outline); }
 .header-row, .footer-row { display: flex; gap: 24px; align-items: center; justify-content: space-between; }
-.header-row { min-height: 72px; }
+.header-row { min-height: 72px; font-size: .875rem; font-weight: 650; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font: 700 1.75rem/1 var(--pixel); letter-spacing: -1.2px; white-space: nowrap; }
 .brand svg { width: 34px; height: 31px; }
 .brand-live { color: #8852b9; }
 .header-row nav { display: flex; align-items: center; gap: 9px; }
-.header-row nav a { display: inline-flex; gap: 7px; align-items: center; padding: 8px 14px; border: 1.5px solid transparent; border-radius: 6px; font-size: .875rem; font-weight: 650; }
+.header-row nav a { display: inline-flex; gap: 7px; align-items: center; padding: 8px 14px; border: 1.5px solid transparent; border-radius: 6px; }
 .header-row nav svg { width: 16px; height: 16px; }
 .header-row nav a[aria-current] { background: #e8dcff; border-color: var(--ink); box-shadow: 2px 2px var(--ink); }
 .header-row nav a:hover, .view-all:hover { background: #efe8fa; }
-.github-link { display: flex; gap: 8px; align-items: center; font: 600 .88rem var(--mono); }
+.header-links { display: flex; align-items: center; gap: 16px; }
+.language-picker { position: relative; }
+.language-picker summary { display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 48px; height: 36px; border: 1.5px solid var(--ink); border-radius: 6px; background: #f5efff; list-style: none; cursor: pointer; }
+.language-picker summary::-webkit-details-marker { display: none; }
+.language-picker summary:is(:hover, :focus-visible), .language-picker[open] summary { background: var(--lavender); box-shadow: 2px 2px var(--ink); }
+.language-picker[open] summary svg:last-child { transform: rotate(180deg); }
+.language-picker ul { position: absolute; z-index: 5; inset: calc(100% + 8px) 0 auto auto; width: max-content; min-width: 142px; max-height: 55vh; overflow: auto; list-style: none; margin: 0; padding: 4px; border: var(--outline); border-radius: 7px; background: #fffdff; box-shadow: 3px 3px var(--ink); }
+.language-picker a { display: flex; align-items: center; justify-content: space-between; gap: 1em; min-height: 38px; padding: 5px 9px; border-radius: 4px; }
+.language-picker a[aria-current] { background: #f1eafa; }
+.language-picker a:is(:hover, :focus-visible) { background: var(--lavender); outline-offset: -3px; }
+.note-summary, .article-summary { line-height: 1.6; color: #60546c; }
+.note-summary { margin: .35em 0 0; }
+.github-link { display: flex; gap: 8px; align-items: center; }
 .github-link:hover, .footer-row a:hover, .back:hover { color: #7743a8; }
 .hero {
   overflow: hidden;
@@ -208,12 +220,14 @@ button, a, select, input { -webkit-tap-highlight-color: transparent; }
 }
 @media (max-width: 700px) {
   .wrap { width: calc(100% - 36px); }
-  .header-row { flex-wrap: wrap; gap: 0; padding-top: 12px; }
+  .header-row { flex-wrap: wrap; gap: 0; padding-top: 12px; font-size: .84rem; }
   .brand { font-size: 1.55rem; }
   .brand svg { width: 29px; }
-  .github-link { margin-left: auto; }
+  .header-links { margin-left: auto; gap: 10px; }
+  .language-picker summary { min-width: 44px; height: 44px; }
+  .language-picker a { min-height: 44px; }
   .header-row nav { order: 3; width: 100%; justify-content: center; margin: 10px 0; gap: 7px; }
-  .header-row nav a { font-size: .84rem; padding: 6px 10px; }
+  .header-row nav a { padding: 6px 10px; }
   .hero-inner { grid-template-columns: 1fr; gap: 23px; padding-block: 28px 34px; }
   .hero-copy { padding-inline: 7px; }
   .hero h1 { font-size: clamp(3.75rem, 20vw, 6.5rem); line-height: .88; margin: 14px 0; }
@@ -239,6 +253,11 @@ button, a, select, input { -webkit-tap-highlight-color: transparent; }
   .module h2 { font-size: 1.4rem; }
   .filter-box { padding: 15px; }
   .prose { font-size: 1rem; }
+}
+@media (max-width: 380px) {
+  .header-links { gap: 6px; }
+  .github-link { width: 44px; height: 44px; justify-content: center; }
+  .github-link span, .github-link svg:last-child { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; }

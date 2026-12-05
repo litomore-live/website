@@ -11,7 +11,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  update:
+  prepare:
+    outputs:
+      revision: ${{ steps.sync.outputs.revision }}
+      changed: ${{ steps.sync.outputs.changed }}
+      pending: ${{ steps.sync.outputs.pending }}
+      snapshot: ${{ steps.snapshot.outputs.artifact-id }}
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     defaults:
@@ -19,27 +24,27 @@ jobs:
         working-directory: website
     steps:
       - name: Check out website
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.event.repository.default_branch }}
           path: website
           persist-credentials: false
 
       - name: Check out notes
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: litomore-live/notes
           path: litomore-live-notes
           persist-credentials: false
 
       - name: Check out voices
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: litomore-live/voices
           path: voices
           persist-credentials: false
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
           package-manager-cache: false
@@ -48,24 +53,96 @@ jobs:
         id: sync
         run: |
           npm run sync:content
-          git add -A -- src/data/notes.json src/data/voices.json public/audio/
-          if git diff --cached --quiet; then
-            echo 'changed=false' >> "$GITHUB_OUTPUT"
-            echo 'Website content is already up to date.'
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          node scripts/localize-content.mjs request "$RUNNER_TEMP/request.json"
+          if jq -e '.notes + .voices | length > 0' "$RUNNER_TEMP/request.json" > /dev/null; then
+            echo 'pending=true' >> "$GITHUB_OUTPUT"
           else
+            echo 'pending=false' >> "$GITHUB_OUTPUT"
+            node scripts/localize-content.mjs apply "$RUNNER_TEMP/request.json"
+          fi
+          git add -A -- src/data/ public/audio/
+          git diff --cached --binary > "$RUNNER_TEMP/snapshot.patch"
+          if test -s "$RUNNER_TEMP/snapshot.patch"; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
-            git diff --cached --stat
           fi
 
-      - name: Build updated website
+      - name: Save source changes
+        id: snapshot
         if: steps.sync.outputs.changed == 'true'
-        run: |
-          npm ci
-          npm run build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: content-snapshot
+          path: ${{ runner.temp }}/snapshot.patch
+          overwrite: true
+
+      - name: Save text to translate
+        if: steps.sync.outputs.pending == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: localization-request
+          path: ${{ runner.temp }}/request.json
+          overwrite: true
+
+  localize:
+    needs: prepare
+    if: needs.prepare.outputs.pending == 'true'
+    permissions:
+      actions: read
+      contents: read
+      issues: write # gh-aw conclusion job
+      pull-requests: read
+    uses: ./.github/workflows/localize.lock.yml
+    secrets:
+      COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+
+  publish:
+    needs: [prepare, localize]
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' &&
+      (needs.localize.result == 'success' ||
+       (needs.localize.result == 'skipped' && needs.prepare.outputs.pending == 'false')) &&
+      (needs.prepare.outputs.changed == 'true' || needs.prepare.outputs.pending == 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.prepare.outputs.revision }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Restore source changes
+        if: needs.prepare.outputs.changed == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.snapshot }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/snapshot
+
+      - name: Apply source changes
+        if: needs.prepare.outputs.changed == 'true'
+        run: git apply --index "$RUNNER_TEMP/snapshot/snapshot.patch"
+
+      - name: Read translation result
+        if: needs.prepare.outputs.pending == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: localization-result
+          path: ${{ runner.temp }}/localization
+
+      - run: npm ci
+      - name: Validate and apply translations
+        if: needs.prepare.outputs.pending == 'true'
+        run: node scripts/localize-content.mjs apply "$RUNNER_TEMP/localization/result.json"
+
+      - run: npm run build
 
       - name: Create website write token
         id: app
-        if: steps.sync.outputs.changed == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.LITOMORE_LIVE_APP_CLIENT_ID }}
@@ -73,7 +150,6 @@ jobs:
           permission-contents: write
 
       - name: Commit and push as the app
-        if: steps.sync.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           BOT_LOGIN: ${{ steps.app.outputs.app-slug }}[bot]
@@ -82,6 +158,7 @@ jobs:
           bot_id=$(gh api "users/$BOT_LOGIN" --jq .id)
           git config user.name "$BOT_LOGIN"
           git config user.email "${bot_id}+${BOT_LOGIN}@users.noreply.github.com"
+          git add -- src/data/localization.json
           git commit -m "Update stream notes and voice samples"
           gh auth setup-git --hostname github.com
           git push origin "HEAD:refs/heads/$BRANCH"

@@ -14,8 +14,11 @@ and `voices`. Return each requested entry once and copy its `sourceHash` and
   `summaryEn`, `summaryZh`). Capture what happened and distinguish completed
   work from ideas under consideration. Base these fields on the body alone.
 - Translate the complete note into natural Simplified Chinese in `bodyZh`.
-  Preserve the author's perspective and Markdown structure. Keep link destinations,
-  literal commands, code and identifiers unchanged and in their original order. Translate link captions and headings.
+  Preserve the author's perspective, paragraph order, Markdown structure, link
+  destinations and code blocks. Keep commands and identifiers exact. Within a
+  paragraph, reorder inline code as Chinese phrasing requires. Keep each span
+  in its original formatting context (such as a link caption) and preserve the
+  number of occurrences. Translate link captions and headings.
   Keep the title and summary in their own fields.
 - For each voice, provide a readable Chinese label in `labelZh` based on its
   names and an English translation of its sample greeting in `greetingEn`.

@@ -26,12 +26,22 @@ async function markdownShape(markdown) {
   const { unified } = await import('unified');
   const { default: remarkParse } = await import('remark-parse');
   const { default: remarkGfm } = await import('remark-gfm');
-  function shape(node) {
+  function shape(node, inParagraph = false) {
     const { type, depth, url, identifier, lang, meta, checked, align, ordered, start, value, children } = node;
     if (type === 'text') return [];
+    const paragraphContent = inParagraph || type === 'paragraph';
+    const inlineCode = [];
+    const childShapes = children?.flatMap(child => {
+      // Keep each literal in its paragraph and formatting context, allowing local word order.
+      if (paragraphContent && child.type === 'inlineCode') {
+        inlineCode.push(child.value);
+        return [];
+      }
+      return shape(child, paragraphContent);
+    });
     return [[type, depth, url, identifier, lang, meta, checked, align, ordered, start,
       ['code', 'inlineCode', 'html'].includes(type) ? value : undefined,
-      children?.flatMap(shape)]];
+      inlineCode.sort(), childShapes]];
   }
   return shape(unified().use(remarkParse).use(remarkGfm).parse(markdown));
 }

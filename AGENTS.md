@@ -25,6 +25,20 @@ and `voices`. Return each requested entry once and copy its `sourceHash` and
   Respect proper names and the recorded pronunciation. The site uses the
   upstream greeting, audio and exact chat command alongside the translations.
 
+## Translate in context
+
+- For links and controls, check the destination or action and choose a label
+  that helps a viewer know what to expect. The footer's “Pixel art” link opens
+  the `litomore-live/assets` repository, so its label is “美术素材库”. In a
+  description of an illustration, “pixel art” can mean “像素画”.
+- For site features, check the Chinese interface in `src/locale.ts` and the
+  component that uses the wording. Here “chat messages” are the viewer's
+  “弹幕”. Viewers switch the reading voice by sending the copied `/voice`
+  command in the live room.
+- In technical notes, use the surrounding paragraph to identify what an
+  operation acts on. When a CDN purges an icon by cache tag, write
+  “清除图标缓存”. Check that the title, summary and body describe the same action.
+
 ## Local updates
 
 1. Run `npm ci` and `npm run sync:content` from the website checkout.

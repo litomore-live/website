@@ -18,10 +18,10 @@ export const basePath = (path: string) => path.slice(languages[localeOf(path)].p
 export const localPath = (path: string, locale: Locale) => languages[locale].prefix + basePath(path);
 
 const chinese = {
-  'Choose language': '选择语言', 'Home': '首页', 'Notes': '笔记', 'Voices': '语音', 'Stream notes': '直播笔记', 'Chat voices': '弹幕语音',
-  'LitoMore Live home': 'LitoMore Live 首页', 'Main navigation': '主导航', 'QQ group': 'QQ 群', 'Pixel art': '像素画',
+  'Choose language': '选择语言', 'Home': '首页', 'Notes': '笔记', 'Voices': '弹幕语音', 'Stream notes': '直播笔记', 'Chat voices': '弹幕语音',
+  'LitoMore Live home': 'LitoMore Live 首页', 'Main navigation': '主导航', 'QQ group': 'QQ 群', 'Pixel art': '美术素材库',
   'Skip to content': '跳到正文', 'Back to home': '返回首页', 'Page not found': '找不到页面',
-  'Open source on Bilibili': '在哔哩哔哩直播做开源', 'Come hang out while I work on open source.': '来直播间，一起聊聊我正在做的开源项目。',
+  'Open source on Bilibili': '哔哩哔哩开源开发直播', 'Come hang out while I work on open source.': '来直播间，一起聊聊我正在做的开源项目。',
   'Catch up on stream notes or pick a voice for your chat messages.': '翻翻直播笔记，或者挑一个喜欢的声音来朗读你的弹幕。',
   'Watch on Bilibili': '去哔哩哔哩看直播', 'Read the notes': '阅读直播笔记', 'View all': '查看全部',
   'Browse all stream notes': '浏览全部直播笔记', 'Browse all chat voices': '浏览全部弹幕语音',
@@ -30,22 +30,22 @@ const chinese = {
   'Written by LitoMore': '作者：LitoMore', 'Browse by date to find the projects, tools, and links from each stream.': '按日期查找每场直播里提到的项目、工具和链接。',
   'Source': '来源', 'Region': '地区', 'Dialect': '方言', 'Quality': '音质', 'All': '全部',
   'Mandarin': '普通话', 'Northeastern Mandarin (Liaoning)': '东北官话（辽宁）', 'Shaanxi dialect': '陕西话',
-  'Sichuan dialect': '四川话', 'Cantonese': '粤语', 'Taiwanese Mandarin': '台湾普通话',
+  'Sichuan dialect': '四川话', 'Cantonese': '粤语', 'Taiwanese Mandarin': '台湾华语',
   'Standard': '标准', 'Enhanced': '增强', 'Premium': '优质', 'Neural': '神经网络',
   'Mainland China': '中国大陆', 'Hong Kong': '香港', 'Taiwan': '台湾',
-  'Play a sample, then copy its': '试听后，把对应的', 'command into Bilibili chat. That voice will read your messages aloud.': '命令复制到哔哩哔哩弹幕里，就可以用这个声音朗读你的消息。',
+  'Play a sample, then copy its': '选好声音后，复制对应的', 'command into Bilibili chat. That voice will read your messages aloud.': '命令，发到直播间。之后你的弹幕就会用这个声音朗读。',
   'Filter voices': '筛选语音', 'Search by voice name or dialect…': '搜索声音名称或方言…', 'Search voices': '搜索语音',
   'Edge TTS offers neural voices. macOS voices come in Standard, Enhanced, and Premium quality.': 'Edge TTS 提供神经网络语音。macOS 语音分为标准、增强和优质三种音质。',
   'Clear filters': '清除筛选', 'No matching voices. Try another name or clear the filters.': '没有匹配的声音。试试其他名称，或清除筛选条件。',
   'Copy this chat command': '复制这条弹幕命令', 'Copy command': '复制命令', 'Copied': '已复制',
-  'Copy command for': '复制语音命令', 'Stop': '停止', 'Play': '播放', 'Sample greeting': '试听问候语',
+  'Copy command for {voice}': '复制切换到「{voice}」的命令', 'Stop': '停止', 'Play': '播放', 'Sample greeting': '查看试听文本',
   'Playback failed.': '播放失败。', 'Open audio file': '打开音频文件', 'SAMPLE PLAYER': '语音试听',
   'Stop preview': '停止试听', 'Previous voice': '上一个声音', 'Next voice': '下一个声音',
   'Join LitoMore on Bilibili for open-source development streams. Browse stream notes and choose a voice to read your chat messages aloud.': '来哔哩哔哩看 LitoMore 做开源，浏览直播笔记，挑选朗读弹幕的声音。',
   'Browse LitoMore’s stream notes by date to find open-source projects, code reviews, tools, and links discussed on Bilibili.': '按日期查看 LitoMore 的哔哩哔哩直播笔记，找到直播中讨论的开源项目、代码审查、工具和链接。',
-  'LitoMore Live in purple pixel lettering beside the streamer in a mint camera window.': '紫色像素字 LitoMore Live 旁是薄荷绿摄像头窗口里的主播。',
-  'Stream notes in mint pixel lettering beside the streamer and a pixel notebook.': '薄荷绿的直播笔记像素字旁是主播和像素笔记本。',
-  'Chat voices in pink pixel lettering beside the streamer and a pixel sound wave.': '粉色的弹幕语音像素字旁是主播和像素声波。',
+  'LitoMore Live in purple pixel lettering beside the streamer in a mint camera window.': '左侧是像素字「LitoMore Live」，右侧的薄荷绿窗口里是戴着耳机的主播形象。',
+  'Stream notes in mint pixel lettering beside the streamer and a pixel notebook.': '左侧是像素字「Stream notes」，右侧是主播形象和笔记本图标。',
+  'Chat voices in pink pixel lettering beside the streamer and a pixel sound wave.': '左侧是像素字「Chat voices」，右侧是主播形象和声波图标。',
 };
 export type Message = keyof typeof chinese;
 export const translate = (locale: Locale, text: Message) => locale === 'en' ? text : chinese[text];

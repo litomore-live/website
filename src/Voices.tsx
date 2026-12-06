@@ -31,7 +31,7 @@ function VoiceCard({ voice, player }: { voice: Voice; player: ReturnType<typeof 
     <code>{command}</code>
     <div className="voice-actions"><button onClick={() => player.toggle(voice)} aria-pressed={playing} aria-label={t(playing ? 'Stop' : 'Play') + ' ' + voice.label}>
       {playing ? <Pause/> : <Play/>}{t(playing ? 'Stop' : 'Play')}</button>
-      <button onClick={copy} aria-label={t('Copy command for') + ' ' + voice.label}>{copied ? <Check/> : <Copy/>}<span role="status">{t(copied ? 'Copied' : 'Copy command')}</span></button></div>
+      <button onClick={copy} aria-label={t('Copy command for {voice}').replace('{voice}', () => voice.label)}>{copied ? <Check/> : <Copy/>}<span role="status">{t(copied ? 'Copied' : 'Copy command')}</span></button></div>
     {player.failed === voice.id && <p role="status">{t('Playback failed.')} <a href={voice.audio}>{t('Open audio file')}</a></p>}
   </article>;
 }

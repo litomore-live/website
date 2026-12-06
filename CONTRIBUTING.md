@@ -16,5 +16,5 @@ Use the [design guide](DESIGN.md) for typography, layout, artwork sources, and i
 
 - LitoMore's stream notes are distributed under [CC BY-NC-SA 4.0](public/licenses/notes.txt).
 - The character artwork and avatar come from [litomore-live/assets](https://github.com/litomore-live/assets) under [CC0 1.0](public/licenses/artwork.txt).
-- Pixelify Sans is distributed under the [SIL Open Font License 1.1](public/licenses/pixelify-sans.txt).
+- Cherry Bomb One is distributed under the [SIL Open Font License 1.1](public/licenses/cherry-bomb-one.txt).
 - The MP3 samples come from [litomore-live/voices](https://github.com/litomore-live/voices). Their redistribution terms are unconfirmed. The [upstream license notice](public/licenses/voices.txt) covers source code, images, and image prompts.

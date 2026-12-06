@@ -1,6 +1,5 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
-import '@fontsource/pixelify-sans/latin-600.css';
-import '@fontsource/pixelify-sans/latin-700.css';
+import '@fontsource/cherry-bomb-one/latin-400.css';
 import './styles.css';
 import { App } from './App';
 import { localeOf, localPath } from './locale';

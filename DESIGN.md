@@ -12,7 +12,7 @@ The home page takes its layout from a streamer's desktop. The introduction sits 
 | Mint | `#b6eddb` | Voice panel, audio player, and character backdrop |
 | Pink | `#ffb9d4` | Character name tag and pixel hearts |
 
-Use the locally bundled Pixelify Sans for the wordmark, home page title, and window caption. Set article headings and body copy in the system sans serif. Use monospace for dates, commands, and sample lengths. Component styles and responsive breakpoints live in [src/styles.css](src/styles.css).
+Use the locally bundled Cherry Bomb One for the wordmark, home page title, and lettering in the camera illustration. Set interface labels, article headings, and body copy in the system sans serif. Use tabular numerals for dates and sample lengths, and monospace for code and chat commands. Component styles and responsive breakpoints live in [src/styles.css](src/styles.css).
 
 ## Language
 

@@ -33,7 +33,7 @@ export function NotePage({ note }: { note: Note }) {
   }
   return <main id="main" className="inner-page wrap article-wrap">
     <a className="back" href={href('/notes/')}><ArrowLeft size={16}/> {t('All stream notes')}</a>
-    <article className="note-article"><header><div className="section-label"><CalendarDays size={16}/>{note.date}</div>
+    <article className="note-article"><header><div className="note-date"><CalendarDays size={16}/><time dateTime={note.date}>{note.date}</time></div>
       <h1>{note.title}</h1><p className="article-summary">{note.summary}</p><a className="source-link" href={source}>{t('Read on GitHub')} <ExternalLink size={14}/></a></header>
       <div className="prose" lang={locale}><Markdown remarkPlugins={[remarkGfm]} components={{
         a: ({ href, children }) => <a href={href ? link(href) : undefined}>{children}</a>,

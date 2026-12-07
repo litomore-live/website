@@ -27,7 +27,9 @@ The website accepts `workflow_dispatch` on its default branch. Each run fetches 
 
 ### Configure Copilot translation
 
-Set the website repository’s Actions secret `COPILOT_GITHUB_TOKEN` to a personal fine-grained PAT with **Account permissions → Copilot Requests → Read** on the licensed personal account. The existing Update workflow calls the [localization workflow](.github/workflows/localize.md) only when there is text to process. Both GitHub and local agents use the editorial rules in [AGENTS.md](AGENTS.md). After changing the workflow Markdown, run `gh aw compile localize` and include its generated lockfile. Failed translations or builds stop publication. Dispatch Update again to retry against the latest source revisions.
+The Update workflow calls the [Localize stream content GitHub Agentic Workflow](.github/workflows/localize.md) when there is new or changed text to translate. It uses GitHub Copilot to generate bilingual note titles and summaries, Simplified Chinese note bodies and voice labels, and English translations of sample greetings. Fixed interface text lives in [`src/locale.ts`](src/locale.ts).
+
+Set the website repository’s Actions secret `COPILOT_GITHUB_TOKEN` to a personal fine-grained PAT with **Account permissions → Copilot Requests → Read** on the licensed personal account. Both GitHub and local agents use the editorial rules in [AGENTS.md](AGENTS.md). After changing the workflow Markdown, run `gh aw compile localize` and include its generated lockfile. Failed translations or builds stop publication. Dispatch Update again to retry against the latest source revisions.
 
 ### Configure the GitHub App
 

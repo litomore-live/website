@@ -39,7 +39,7 @@ const chinese = {
   'Clear filters': '清除筛选', 'No matching voices. Try another name or clear the filters.': '没有匹配的声音。试试其他名称，或清除筛选条件。',
   'Copy this chat command': '复制这条弹幕命令', 'Copy command': '复制命令', 'Copied': '已复制',
   'Copy command for {voice}': '复制切换到「{voice}」的命令', 'Stop': '停止', 'Play': '播放', 'Sample greeting': '查看试听文本',
-  'Playback failed.': '播放失败。', 'Open audio file': '打开音频文件', 'SAMPLE PLAYER': '语音试听',
+  'Playback failed.': '播放失败。', 'Open audio file': '打开音频文件', 'Play sample': '试听',
   'Stop preview': '停止试听', 'Previous voice': '上一个声音', 'Next voice': '下一个声音',
   'Join LitoMore on Bilibili for open-source development streams. Browse stream notes and choose a voice to read your chat messages aloud.': '来哔哩哔哩看 LitoMore 做开源，浏览直播笔记，挑选朗读弹幕的声音。',
   'Browse LitoMore’s stream notes by date to find open-source projects, code reviews, tools, and links discussed on Bilibili.': '按日期查看 LitoMore 的哔哩哔哩直播笔记，找到直播中讨论的开源项目、代码审查、工具和链接。',

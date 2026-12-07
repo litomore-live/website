@@ -1,5 +1,13 @@
 {
   "notes": {
+    "2026-12-07": {
+      "sourceHash": "3567808af8d507c6bf334a5a9429764371e6c603451774781c9c814897b18a82",
+      "titleEn": "Local console for Bilibili speech settings and a better voice picker",
+      "titleZh": "B 站语音设置的本地控制台与更好用的音色选择器",
+      "summaryEn": "I added a viewer page to the local blivechat-say console showing each viewer's voice, daily changes and lock state. I also reworked the website's voice picker filters and the homepage player layout.",
+      "summaryZh": "我在本地 blivechat-say 控制台里加入了观众页面，可查看每位观众的音色、今日更换次数和锁定状态；同时重做了网站的音色筛选和首页播放器布局。",
+      "bodyZh": "有时我想查看某位观众在 B 站弹幕里正在使用哪种音色。庞大的 JSON 设置文件里只有我设定的规则，而观众当前选择的音色和每日更换次数则保存在 SQLite 里。今天我想把这些信息和规则放在一起查看。我还更新了观众在我的网站上浏览和试听音色的方式。\n\n## B 站语音设置的浏览器控制台\n\n对于本地的 `blivechat-say` 控制台，我让智能体把已经在弹幕里选过音色的观众也纳入进来。观众页面在打开期间会实时更新，显示每位观众当前的音色偏好、今天已用的更换次数，以及音色是否被锁定。保存发音规则时会保留观众的音色选择。[控制台改动](https://github.com/litomore-live/blivechat-say/commit/f046779ce10212a6df9766f6fbfe5f0034a34bb5)\n\n想试用的话，在 `blivechat-say` 中运行 `npm run ui`，然后打开 `http://127.0.0.1:3210`。开播前，你可以在运行控制台的电脑上试听系统音色或 Edge 音色，选择要播报的事件，并编辑发音规则和忽略列表。运行中的插件在保存后会应用大部分更改。[控制台指南](https://github.com/litomore-live/blivechat-say/blob/main/README.md#open-the-local-settings-ui)\n\n## 浏览和试听弹幕音色\n\n我网站上的下拉菜单让人很难一眼看出有哪些可用音色，所以我要求把筛选项放到音色卡片上方。方言、来源、地区和音质现在各占一行，并显示匹配数量，卡片按方言分组。占满整行宽度的搜索框在获得焦点时会高亮边框。你可以试听任意卡片上的示例，并把它的 `/voice` 命令复制到 B 站弹幕中来切换音色。[音色选择器改动](https://github.com/litomore-live/website/commit/927ba281a79afbd831f3d1721191f18dfe036ecc)\n\n在英文首页上，较长的笔记标题会换行，并在相邻的播放器下方留出空白。我想重新设计播放器布局。新的显示区域展示音色名称、来源、方言、波形和时长，下方是带文字标签的播放按钮以及上一个和下一个控件。首页的两张卡片现在根据各自内容调整大小。较长的笔记标题在一行后以省略号结尾，打开笔记即可阅读完整标题。[首页改动](https://github.com/litomore-live/website/commit/d37f8563f05dd0d9e8ff97d13eddf0d4817c1b06)\n"
+    },
     "2026-12-06": {
       "sourceHash": "5cd253e1173debbc022cc80fce5991637a2e91171581a10ccad1e4be56b21f84",
       "titleEn": "Waiting for npm before deploying Simple Icons 16.40.0 downstream",

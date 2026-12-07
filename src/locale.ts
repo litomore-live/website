@@ -34,7 +34,7 @@ const chinese = {
   'Standard': '标准', 'Enhanced': '增强', 'Premium': '优质', 'Neural': '神经网络',
   'Mainland China': '中国大陆', 'Hong Kong': '香港', 'Taiwan': '台湾',
   'Play a sample, then copy its': '选好声音后，复制对应的', 'command into Bilibili chat. That voice will read your messages aloud.': '命令，发到直播间。之后你的弹幕就会用这个声音朗读。',
-  'Filter voices': '筛选语音', 'Search by voice name or dialect…': '搜索声音名称或方言…', 'Search voices': '搜索语音',
+  'Filter voices': '筛选语音', 'Search voices': '搜索语音',
   'Edge TTS offers neural voices. macOS voices come in Standard, Enhanced, and Premium quality.': 'Edge TTS 提供神经网络语音。macOS 语音分为标准、增强和优质三种音质。',
   'Clear filters': '清除筛选', 'No matching voices. Try another name or clear the filters.': '没有匹配的声音。试试其他名称，或清除筛选条件。',
   'Copy this chat command': '复制这条弹幕命令', 'Copy command': '复制命令', 'Copied': '已复制',

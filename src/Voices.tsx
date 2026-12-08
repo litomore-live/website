@@ -76,7 +76,7 @@ export function VoicesPage() {
       })}</div>
     </fieldset>;
   }
-  return <main id="main" className="inner-page wrap">
+  return <main id="main" tabIndex={-1} className="inner-page wrap">
     <div className="page-intro">
       <h1>{t('Chat voices')}</h1><p>{t('Play a sample, then copy its')} <code>/voice</code> {t('command into Bilibili chat. That voice will read your messages aloud.')}</p>
     </div>

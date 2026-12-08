@@ -9,14 +9,14 @@ export default defineConfig({
       apply: 'serve',
       async transformIndexHtml(html, context) {
         if (!context.server) return html;
-        const { renderHead } = await context.server.ssrLoadModule('/src/metadata.tsx');
+        const { renderHead } = await context.server.ssrLoadModule('/src/render.tsx');
         const path = new URL(context.originalUrl || context.path, 'http://localhost').pathname;
         return html.replace('<!--page-head-->', () => renderHead(path));
       },
       configureServer(server) {
         server.middlewares.use('/sitemap.xml', async (_request, response, next) => {
           try {
-            const { renderSitemap } = await server.ssrLoadModule('/src/metadata.tsx');
+            const { renderSitemap } = await server.ssrLoadModule('/src/metadata.ts');
             response.setHeader('Content-Type', 'application/xml');
             response.end(renderSitemap());
           } catch (error) { next(error); }

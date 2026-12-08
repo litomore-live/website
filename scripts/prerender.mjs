@@ -7,9 +7,10 @@ const server = await createServer({ server: { middlewareMode: true, hmr: false }
 try {
   const { paths, localeOf, renderHead, renderSitemap, render } = await server.ssrLoadModule('/src/render.tsx');
   for (const path of [...paths, '/404/']) {
+    const body = await render(path);
     const html = template.replace('<html lang="en">', '<html lang="' + localeOf(path) + '">')
       .replace('<!--page-head-->', () => renderHead(path))
-      .replace('<!--app-->', () => render(path));
+      .replace('<!--app-->', () => body);
     const directory = path === '/404/' ? 'dist' : join('dist', path);
     await mkdir(directory, { recursive: true });
     await writeFile(join(directory, path === '/404/' ? '404.html' : 'index.html'), html);

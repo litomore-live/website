@@ -21,6 +21,7 @@ const chinese = {
   'Choose language': '选择语言', 'Home': '首页', 'Notes': '笔记', 'Voices': '弹幕语音', 'Stream notes': '直播笔记', 'Chat voices': '弹幕语音',
   'LitoMore Live home': 'LitoMore Live 首页', 'Main navigation': '主导航', 'QQ group': 'QQ 群', 'Pixel art': '美术素材库',
   'Skip to content': '跳到正文', 'Back to home': '返回首页', 'Page not found': '找不到页面',
+  'This page could not be loaded.': '无法加载页面。', 'Reload page': '重新加载',
   'Open source on Bilibili': '哔哩哔哩开源开发直播', 'Come hang out while I work on open source.': '来直播间，一起聊聊我正在做的开源项目。',
   'Catch up on stream notes or pick a voice for your chat messages.': '翻翻直播笔记，或者挑一个喜欢的声音来朗读你的弹幕。',
   'Watch on Bilibili': '去哔哩哔哩看直播', 'Read the notes': '阅读直播笔记', 'View all': '查看全部',

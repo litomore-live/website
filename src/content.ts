@@ -42,7 +42,6 @@ function contentFor(locale: Locale) {
   return { notes, voices };
 }
 export const content = { en: contentFor('en'), 'zh-CN': contentFor('zh-CN') };
-export type Note = (typeof content.en.notes)[number];
 export type Voice = (typeof content.en.voices)[number];
 export const liveRoom = 'https://live.bilibili.com/21532777';
 export const organization = 'https://github.com/litomore-live';

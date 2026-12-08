@@ -1,4 +1,3 @@
-import { renderToStaticMarkup } from 'react-dom/server';
 import { content, pageTitle, paths } from './content';
 import { basePath, localeOf, locales, localPath, translate } from './locale';
 
@@ -18,15 +17,20 @@ const sections = {
   },
 } as const;
 
-export function renderHead(path: string) {
+type HeadTag = {
+  tag: 'title' | 'meta' | 'link' | 'script';
+  attributes?: Record<string, string>;
+  text?: string;
+};
+
+export function pageHead(path: string): HeadTag[] {
   const locale = localeOf(path);
   const page = localPath(path, locale);
   const base = basePath(path);
   const { notes, voices } = content[locale];
   const title = pageTitle(page);
-  if (!paths.includes(page)) return renderToStaticMarkup(<>
-    <title>{title}</title><meta name="robots" content="noindex"/>
-  </>);
+  const titleTag: HeadTag = { tag: 'title', text: title };
+  if (!paths.includes(page)) return [titleTag, { tag: 'meta', attributes: { name: 'robots', content: 'noindex' } }];
 
   const note = notes.find(item => item.url === page);
   const section = base === '/' ? 'home' : base === '/voices/' ? 'voices' : 'notes';
@@ -42,32 +46,41 @@ export function renderHead(path: string) {
     author: { '@type': 'Person', name: 'LitoMore' },
   } : { '@type': base === '/' ? 'WebSite' : 'CollectionPage', name: title };
 
-  return renderToStaticMarkup(<>
-    <title>{title}</title>
-    <meta name="description" content={description}/>
-    <link rel="canonical" href={url}/>
-    {locales.map(language => <link key={language} rel="alternate" hrefLang={language} href={origin + localPath(base, language)}/>)}
-    <meta property="og:locale" content={locale === 'en' ? 'en_US' : 'zh_CN'}/>
-    <meta property="og:type" content={note ? 'article' : 'website'}/>
-    <meta property="og:site_name" content={brand}/>
-    <meta property="og:title" content={title}/>
-    <meta property="og:description" content={description}/>
-    <meta property="og:url" content={url}/>
-    <meta property="og:image" content={image}/>
-    <meta property="og:image:type" content="image/png"/>
-    <meta property="og:image:width" content="1200"/>
-    <meta property="og:image:height" content="630"/>
-    <meta property="og:image:alt" content={imageAlt}/>
-    <meta name="twitter:card" content="summary_large_image"/>
-    <meta name="twitter:title" content={title}/>
-    <meta name="twitter:description" content={description}/>
-    <meta name="twitter:image" content={image}/>
-    <meta name="twitter:image:alt" content={imageAlt}/>
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html:
-      JSON.stringify({ '@context': 'https://schema.org', ...structuredData, url, image, description, inLanguage: locale })
-        .replaceAll('<', '\\u003c'),
-    }}/>
-  </>);
+  const openGraph = {
+    'og:locale': locale === 'en' ? 'en_US' : 'zh_CN', 'og:type': note ? 'article' : 'website', 'og:site_name': brand,
+    'og:title': title, 'og:description': description, 'og:url': url, 'og:image': image,
+    'og:image:type': 'image/png', 'og:image:width': '1200', 'og:image:height': '630', 'og:image:alt': imageAlt,
+  };
+  const named = {
+    description, 'twitter:card': 'summary_large_image', 'twitter:title': title, 'twitter:description': description,
+    'twitter:image': image, 'twitter:image:alt': imageAlt,
+  };
+  return [
+    titleTag,
+    ...Object.entries(named).map(([name, content]): HeadTag => ({ tag: 'meta', attributes: { name, content } })),
+    { tag: 'link', attributes: { rel: 'canonical', href: url } },
+    ...locales.map((language): HeadTag => ({
+      tag: 'link', attributes: { rel: 'alternate', hrefLang: language, href: origin + localPath(base, language) },
+    })),
+    ...Object.entries(openGraph).map(([property, content]): HeadTag => ({ tag: 'meta', attributes: { property, content } })),
+    { tag: 'script', attributes: { type: 'application/ld+json' },
+      text: JSON.stringify({ '@context': 'https://schema.org', ...structuredData, url, image, description, inLanguage: locale })
+        .replaceAll('<', '\\u003c') },
+  ];
+}
+
+export function updatePageHead(path: string) {
+  const head = document.createDocumentFragment();
+  for (const { tag, attributes, text } of pageHead(path)) {
+    const element = document.createElement(tag);
+    element.setAttribute('data-page-head', '');
+    for (const [name, value] of Object.entries(attributes ?? {})) element.setAttribute(name, value);
+    if (text !== undefined) element.textContent = text;
+    head.append(element);
+  }
+  document.documentElement.lang = localeOf(path);
+  document.head.querySelectorAll('[data-page-head]').forEach(element => element.remove());
+  document.head.append(head);
 }
 
 export function renderSitemap() {

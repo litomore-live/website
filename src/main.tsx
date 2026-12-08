@@ -1,15 +1,31 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
+import { createBrowserRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
 import '@fontsource/cherry-bomb-one/latin-400.css';
 import './styles.css';
-import { App } from './App';
 import { localeOf, localPath } from './locale';
-import { pageTitle, paths } from './content';
+import { paths } from './content';
+import { routes } from './routes';
 
-const path = window.location.pathname;
-const locale = localeOf(path);
-document.documentElement.lang = locale;
-document.title = pageTitle(path);
 const root = document.getElementById('root')!;
-const app = <App path={path}/>;
-if (root.childElementCount && paths.includes(localPath(path, locale))) hydrateRoot(root, app);
-else createRoot(root).render(app);
+const router = createBrowserRouter(routes);
+
+function mount() {
+  const { pathname } = router.state.location;
+  const app = <RouterProvider router={router}/>;
+  if (root.childElementCount && paths.includes(localPath(pathname, localeOf(pathname)))) {
+    if (!router.state.errors) hydrateRoot(root, app);
+    return;
+  }
+  createRoot(root).render(app);
+}
+
+// Leave the pre-rendered page visible until its route module is ready to hydrate.
+if (router.state.initialized) mount();
+else {
+  const unsubscribe = router.subscribe(state => {
+    if (!state.initialized) return;
+    unsubscribe();
+    mount();
+  });
+}

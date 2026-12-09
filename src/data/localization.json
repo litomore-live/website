@@ -1,12 +1,12 @@
 {
   "notes": {
     "2026-12-09": {
-      "sourceHash": "d0aa988aa5d0b7d1aca65f2cbb6b657d8a5538fdcc5b5fc15d911de9a2b27e33",
-      "titleEn": "Smoother page navigation on litomore.live",
-      "titleZh": "让 litomore.live 的页面切换更顺畅",
-      "summaryEn": "Fixed the flicker when switching pages by adding React Router while keeping a static `index.html` per page, so the header and footer stay in place. Pages load on demand, and the homepage loads about 11% less gzipped JavaScript.",
-      "summaryZh": "加入 React Router 并保留每个页面的静态 `index.html`，修复了切换页面时的闪烁，页眉和页脚在导航时保持不动。页面按需加载，首页的 gzip 压缩后 JavaScript 体积减少约 11%。",
-      "bodyZh": "今天我注意到在 litomore.live 上切换页面时会闪烁。每次点击站点导航，浏览器都会重新加载一份全新的 HTML 文档。\n\n## litomore.live 的导航更顺畅了\n\n我请求参考 Simple Icons 网站，加入 React Router，同时为每个页面保留静态的 `index.html`。现在导航时页眉和页脚会保持不动。英文和中文页面仍然在由 Cloudflare Pages 从 `dist/` 提供的 HTML 中拥有各自的标题、描述和 Open Graph 标签。[网站路由改动](https://github.com/litomore-live/website/commit/4cc285c3eb056b315662e2f01f95baecf107dfe7)\n\n页面组件按需加载，因此 Markdown 渲染器会在你打开笔记时才下载。在本地生产环境预览中，首页经 gzip 压缩后加载的 JavaScript 减少了约 11%。禁用 JavaScript 后，生成的 16 个页面仍然显示内容，并包含各自的分享元数据。\n"
+      "sourceHash": "1f4720c18b95f20ec1393004e7ca74b7ee5306e7cf976ea29ee004b1309987c4",
+      "titleEn": "Client-side navigation without losing static HTML",
+      "titleZh": "客户端导航与静态 HTML 兼得",
+      "summaryEn": "litomore.live flickered on page switches because each navigation loaded a new HTML document. It now uses React Router with HTML pre-rendered at build time, so Cloudflare Pages still serves static files, the homepage loads about 11% less JavaScript, and all 16 pages work without JavaScript.",
+      "summaryZh": "litomore.live 切换页面时会闪烁，因为每次导航都会加载新的 HTML 文档。现在网站改用 React Router，并在构建时预渲染 HTML，Cloudflare Pages 仍提供静态文件，首页 JavaScript 体积约减少 11%，16 个页面在禁用 JavaScript 时也能正常显示。",
+      "bodyZh": "我注意到切换页面时 litomore.live 会闪烁，不明白为什么一个 React 网站会这样。导航中的每次点击都会加载一个新的 HTML 文档并重绘页面。\n\n## litomore.live 的客户端导航\n\n能不能让 React 负责导航，同时仍为每个页面提供独立的 HTML，以便搜索引擎和链接预览使用？Simple Icons 网站已经同时做到了这两点，所以我拿它作参考。当我看到路由器参与了页面渲染时，我确认了 Cloudflare Pages 是否仍能提供纯静态站点。渲染发生在 `npm run build` 期间，它会为每个英文和中文页面生成一个 `index.html`，各自带有独立的标题、描述和 Open Graph 标签。Cloudflare Pages 直接从 `dist/` 提供这些文件。[网站路由改动](https://github.com/litomore-live/website/commit/4cc285c3eb056b315662e2f01f95baecf107dfe7)\n\n使用 React Router 后，在加载下一个页面的代码时，页眉、页脚和当前页面都会保持可见。Markdown 渲染器只在打开笔记时才下载。在本地 Cloudflare Pages 预览中，首页加载的 JavaScript 按 gzip 体积计少了约 11%。禁用 JavaScript 后，生成的 16 个页面仍然都能显示内容，并包含分享所需的元数据。\n"
     },
     "2026-12-07": {
       "sourceHash": "3567808af8d507c6bf334a5a9429764371e6c603451774781c9c814897b18a82",

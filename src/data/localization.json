@@ -1,5 +1,13 @@
 {
   "notes": {
+    "2026-12-09": {
+      "sourceHash": "d0aa988aa5d0b7d1aca65f2cbb6b657d8a5538fdcc5b5fc15d911de9a2b27e33",
+      "titleEn": "Smoother page navigation on litomore.live",
+      "titleZh": "让 litomore.live 的页面切换更顺畅",
+      "summaryEn": "Fixed the flicker when switching pages by adding React Router while keeping a static `index.html` per page, so the header and footer stay in place. Pages load on demand, and the homepage loads about 11% less gzipped JavaScript.",
+      "summaryZh": "加入 React Router 并保留每个页面的静态 `index.html`，修复了切换页面时的闪烁，页眉和页脚在导航时保持不动。页面按需加载，首页的 gzip 压缩后 JavaScript 体积减少约 11%。",
+      "bodyZh": "今天我注意到在 litomore.live 上切换页面时会闪烁。每次点击站点导航，浏览器都会重新加载一份全新的 HTML 文档。\n\n## litomore.live 的导航更顺畅了\n\n我请求参考 Simple Icons 网站，加入 React Router，同时为每个页面保留静态的 `index.html`。现在导航时页眉和页脚会保持不动。英文和中文页面仍然在由 Cloudflare Pages 从 `dist/` 提供的 HTML 中拥有各自的标题、描述和 Open Graph 标签。[网站路由改动](https://github.com/litomore-live/website/commit/4cc285c3eb056b315662e2f01f95baecf107dfe7)\n\n页面组件按需加载，因此 Markdown 渲染器会在你打开笔记时才下载。在本地生产环境预览中，首页经 gzip 压缩后加载的 JavaScript 减少了约 11%。禁用 JavaScript 后，生成的 16 个页面仍然显示内容，并包含各自的分享元数据。\n"
+    },
     "2026-12-07": {
       "sourceHash": "3567808af8d507c6bf334a5a9429764371e6c603451774781c9c814897b18a82",
       "titleEn": "Local console for Bilibili speech settings and a better voice picker",

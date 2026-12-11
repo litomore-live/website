@@ -16,6 +16,7 @@ export function localeOf(path: string): Locale {
 }
 export const basePath = (path: string) => path.slice(languages[localeOf(path)].prefix.length).replace(/\/+$/, '') + '/';
 export const localPath = (path: string, locale: Locale) => languages[locale].prefix + basePath(path);
+export const notesFeedPath = (locale: Locale) => localPath('/notes/', locale) + 'feed.xml';
 
 const chinese = {
   'Choose language': '选择语言', 'Home': '首页', 'Notes': '笔记', 'Voices': '弹幕语音', 'Stream notes': '直播笔记', 'Chat voices': '弹幕语音',
@@ -28,6 +29,7 @@ const chinese = {
   'Browse all stream notes': '浏览全部直播笔记', 'Browse all chat voices': '浏览全部弹幕语音',
   'Projects, tools, and links from recent streams.': '最近几场直播里提到的项目、工具和链接。',
   'Latest': '最新', 'All stream notes': '全部直播笔记', 'Read on GitHub': '在 GitHub 上阅读原文',
+  'Subscribe via RSS': 'RSS 订阅',
   'Written by LitoMore': '作者：LitoMore', 'Browse by date to find the projects, tools, and links from each stream.': '按日期查找每场直播里提到的项目、工具和链接。',
   'Source': '来源', 'Region': '地区', 'Dialect': '方言', 'Quality': '音质', 'All': '全部',
   'Mandarin': '普通话', 'Northeastern Mandarin (Liaoning)': '东北官话（辽宁）', 'Shaanxi dialect': '陕西话',

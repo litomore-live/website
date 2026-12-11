@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
-import { useLocale } from './locale';
-import { CalendarDays, ChevronRight } from 'lucide-react';
+import { notesFeedPath, useLocale } from './locale';
+import { CalendarDays, ChevronRight, Rss } from 'lucide-react';
 import { content } from './content';
 
 export function NoteRows({ latest = false }: { latest?: boolean }) {
@@ -14,8 +14,9 @@ export function NoteRows({ latest = false }: { latest?: boolean }) {
 }
 
 export function NotesPage() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   return <main id="main" tabIndex={-1} className="inner-page wrap"><div className="page-intro">
     <h1>{t('Stream notes')}</h1><p>{t('Browse by date to find the projects, tools, and links from each stream.')}</p>
+    <a className="feed-link" href={notesFeedPath(locale)} type="application/rss+xml"><Rss size={16} aria-hidden="true"/> {t('Subscribe via RSS')}</a>
   </div><div className="archive-panel"><NoteRows/></div></main>;
 }

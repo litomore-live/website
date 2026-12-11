@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 const template = await readFile('dist/index.html', 'utf8');
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' });
 try {
-  const { paths, localeOf, renderHead, renderSitemap, render } = await server.ssrLoadModule('/src/render.tsx');
+  const { paths, localeOf, locales, notesFeedPath, renderHead, renderSitemap, renderFeed, render } = await server.ssrLoadModule('/src/render.tsx');
   for (const path of [...paths, '/404/']) {
     const body = await render(path);
     const html = template.replace('<html lang="en">', '<html lang="' + localeOf(path) + '">')
@@ -16,6 +16,9 @@ try {
     await writeFile(join(directory, path === '/404/' ? '404.html' : 'index.html'), html);
   }
   await writeFile('dist/sitemap.xml', renderSitemap());
+  for (const locale of locales) {
+    await writeFile(join('dist', notesFeedPath(locale)), renderFeed(locale));
+  }
   console.log('Pre-rendered %d pages and 404.html.', paths.length);
 } finally {
   await server.close();

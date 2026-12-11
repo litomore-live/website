@@ -150,6 +150,7 @@ button, a, select, input { -webkit-tap-highlight-color: transparent; }
 .page-intro { margin-bottom: 25px; }
 .page-intro h1, .note-article h1 { margin: 10px 0; font-size: clamp(1.8rem, 4vw, 3rem); letter-spacing: -.055em; line-height: 1.3; }
 .page-intro p { color: var(--muted); line-height: 1.85; }
+.feed-link { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; color: #69439a; font-size: .9rem; text-decoration: underline; text-underline-offset: 3px; }
 .archive-panel { padding: 8px 25px 20px; max-width: 800px; }
 .archive-panel li:first-child { border: 0; }
 .archive-panel a { padding-block: 17px; }

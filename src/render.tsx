@@ -4,9 +4,9 @@ import { createStaticHandler, createStaticRouter, StaticRouterProvider } from 'r
 import { pageHead } from './metadata';
 import { routes } from './routes';
 
-export { localeOf } from './locale';
+export { localeOf, locales, notesFeedPath } from './locale';
 export { paths } from './content';
-export { renderSitemap } from './metadata';
+export { renderSitemap, renderFeed } from './metadata';
 
 const handler = createStaticHandler(routes);
 

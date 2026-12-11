@@ -1,5 +1,5 @@
 import { content, pageTitle, paths } from './content';
-import { basePath, localeOf, locales, localPath, translate } from './locale';
+import { basePath, localeOf, locales, localPath, notesFeedPath, translate, type Locale } from './locale';
 
 const origin = 'https://litomore.live';
 const brand = 'LitoMore Live';
@@ -62,6 +62,8 @@ export function pageHead(path: string): HeadTag[] {
     ...locales.map((language): HeadTag => ({
       tag: 'link', attributes: { rel: 'alternate', hrefLang: language, href: origin + localPath(base, language) },
     })),
+    { tag: 'link', attributes: { rel: 'alternate', type: 'application/rss+xml', href: notesFeedPath(locale),
+      title: pageTitle(localPath('/notes/', locale)) } },
     ...Object.entries(openGraph).map(([property, content]): HeadTag => ({ tag: 'meta', attributes: { property, content } })),
     { tag: 'script', attributes: { type: 'application/ld+json' },
       text: JSON.stringify({ '@context': 'https://schema.org', ...structuredData, url, image, description, inLanguage: locale })
@@ -86,4 +88,34 @@ export function updatePageHead(path: string) {
 export function renderSitemap() {
   const urls = paths.map(path => '  <url><loc>' + origin + path + '</loc></url>');
   return ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...urls, '</urlset>', ''].join('\n');
+}
+
+function escapeXml(text: string) {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
+export function renderFeed(locale: Locale) {
+  const archive = localPath('/notes/', locale);
+  const items = content[locale].notes.map(note => {
+    const url = escapeXml(origin + note.url);
+    return `    <item>
+      <title>${escapeXml(note.title)}</title>
+      <link>${url}</link>
+      <guid>${url}</guid>
+      <pubDate>${new Date(note.date).toUTCString()}</pubDate>
+      <description>${escapeXml(note.summary)}</description>
+    </item>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>${escapeXml(pageTitle(archive))}</title>
+    <link>${escapeXml(origin + archive)}</link>
+    <description>${escapeXml(translate(locale, sections.notes.description))}</description>
+    <language>${locale}</language>
+    <atom:link href="${escapeXml(origin + notesFeedPath(locale))}" rel="self" type="application/rss+xml"/>
+${items.join('\n')}
+  </channel>
+</rss>
+`;
 }

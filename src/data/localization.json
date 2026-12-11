@@ -1,5 +1,13 @@
 {
   "notes": {
+    "2026-12-11": {
+      "sourceHash": "7d9fe2e6bf6f88e386cef78d91fbe2ee019ab33c7c005f7fbbf5159ea2b054e1",
+      "titleEn": "RSS feeds for stream notes and Fish Audio voices in Bilibili chat",
+      "titleZh": "直播笔记新增 RSS 订阅，B 站弹幕朗读支持 Fish Audio 音色",
+      "summaryEn": "The stream notes now have English and Simplified Chinese RSS feeds. I also added Fish Audio S3 Pro Free to my Bilibili chat reader, `blivechat-say`, with a voice library and per-platform volume controls.",
+      "summaryZh": "直播笔记现已提供英文和简体中文的 RSS 订阅。我还在 B 站弹幕朗读工具 `blivechat-say` 中加入了 Fish Audio S3 Pro Free，并新增音色库和分引擎的音量控制。",
+      "bodyZh": "直播笔记现在提供英文和简体中文的 RSS 订阅。我还在我的 B 站弹幕朗读工具中加入了 Fish Audio S3 Pro Free。\n\n## 订阅最新直播笔记\n\n如果你关注直播笔记，现在可以通过阅读器订阅新的内容。用你偏好的语言打开笔记归档，点击其中的 RSS 链接即可。每个订阅源都包含笔记的日期、本地化的标题和摘要，以及指向完整文章的链接。[网站更新](https://github.com/litomore-live/website/commit/3b28fbf4b752aeb97b63b9cc678187a7eedc48ae)\n\n## B 站弹幕中的 Fish Audio 音色\n\n我在 `blivechat-say` 中加入了 Fish Audio S3 Pro Free，这样就能用克隆音色朗读直播弹幕。在控制台中，只需填写模型 ID，就能查询音色名称并保存到音色库。保存后的音色可以设为直播间默认音色，也可以指定给某位观众。通过 `/voice` 选择 Fish Audio 音色需要手动开启。[Fish Audio 模型查询](https://docs.fish.audio/api-reference/endpoint/model/get-model)\n\n在 macOS 上，控制台为系统语音、Edge TTS 和 Fish Audio 分别提供了独立的播放音量控制。音色库和音量设置与已有的观众音色选择共用同一个 SQLite 数据库。[blivechat-say 更新](https://github.com/litomore-live/blivechat-say/commit/43f3203fc55588dca9554cd7c0988d5efc5b645e)\n"
+    },
     "2026-12-10": {
       "sourceHash": "48750e1724f3d3bf43069055d7dd5c5e3d993d0d060a14a7c0c98ef7e86eae1a",
       "titleEn": "Brand permission checks for Simple Icons submissions",

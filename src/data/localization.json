@@ -1,12 +1,12 @@
 {
   "notes": {
     "2026-12-10": {
-      "sourceHash": "de769699055158553e12767c89ff1876dd6054a29849e0d1e16aff9030b122e9",
-      "titleEn": "Linking my site to the livestream hub and vetting brand terms for icons",
-      "titleZh": "个人网站链接直播中心，并在提交图标前核查品牌条款",
-      "summaryEn": "I pointed my personal site's navigation to litomore.live, and published a review skill and proposed a contribution guide update so Simple Icons contributors check brand terms before submitting icons.",
-      "summaryZh": "我把个人网站的导航直接指向了 litomore.live，并发布了一个审查技能、提出了贡献指南的更新，让 Simple Icons 的贡献者在提交图标前先核查品牌条款。",
-      "bodyZh": "我把个人网站链接到了直播中心，并提议在向 Simple Icons 提交图标之前先核查品牌许可。\n\n## 将个人网站链接到直播中心\n\n我最初在个人网站上做了一个[直播页面](https://github.com/LitoMore/litomore.me/commit/1a706edbc688ec8a4d29ab8e6c2483415e44cfbd)，后来把它留作草稿，并[让导航直接指向 litomore.live](https://github.com/LitoMore/litomore.me/commit/494f76b6273d5946a5be511a21ee9d37ac9dd332)。这个链接在[英文](https://litomore.me/)和[中文](https://litomore.me/zh/)主页上都能看到。\n\n## 提交图标前先核查品牌许可\n\n有些图标 PR 提交时，还没有人确认过 Simple Icons 是否可以使用该标志。我发布了一个[审查技能](https://github.com/simple-icons/skills/blob/fa780b901928c901eeca9a783ab92b47b897da39/skills/simple-icons-tos-review/SKILL.md)，帮助查找品牌的官方条款，然后[提议更新贡献指南](https://github.com/simple-icons/simple-icons/pull/15216)。该指南建议贡献者在创建 issue 或 PR 之前附上相关条款的链接；如果条款不明确，请说明自己查阅了哪些内容；并对照官方来源核实所有 AI 给出的结论。\n"
+      "sourceHash": "48750e1724f3d3bf43069055d7dd5c5e3d993d0d060a14a7c0c98ef7e86eae1a",
+      "titleEn": "Brand permission checks for Simple Icons submissions",
+      "titleZh": "为 Simple Icons 投稿加入品牌授权检查",
+      "summaryEn": "I published a skill for reviewing brand terms and proposed adding a permissions check to the Simple Icons contribution guide. The guide update is a proposal and has not been merged.",
+      "summaryZh": "我发布了一个审查品牌条款的技能，并建议在 Simple Icons 贡献指南中加入授权检查。指南的修改目前只是提议，尚未合并。",
+      "bodyZh": "我发布了一个用于审查品牌条款的技能，并建议在 Simple Icons 贡献指南中加入授权检查。\n\n## 提交图标前先检查品牌授权\n\n有些图标 PR 提交时，还没有人确认 Simple Icons 能否使用该标志。我发布了一个[审查技能](https://github.com/simple-icons/skills/blob/fa780b901928c901eeca9a783ab92b47b897da39/skills/simple-icons-tos-review/SKILL.md)，帮助查找品牌的官方条款，随后又[提议更新贡献指南](https://github.com/simple-icons/simple-icons/pull/15216)。该指南草案要求贡献者在提交 issue 或 PR 之前附上相关条款的链接；若条款不明确，说明自己检查了哪些内容；并对照官方来源核实 AI 给出的任何结论。\n"
     },
     "2026-12-09": {
       "sourceHash": "1f4720c18b95f20ec1393004e7ca74b7ee5306e7cf976ea29ee004b1309987c4",

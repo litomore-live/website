@@ -10,6 +10,7 @@
   font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
   color: var(--ink);
   background: #faf8fd;
+  scrollbar-gutter: stable;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }

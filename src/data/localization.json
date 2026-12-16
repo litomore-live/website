@@ -1,5 +1,13 @@
 {
   "notes": {
+    "2026-12-15": {
+      "sourceHash": "5378e0f68a9794c332fd03dea1599e37bc9f4159dc60190e6c3dd219f895f860",
+      "titleEn": "Writing guide now groups daily notes by project",
+      "titleZh": "写作指南新增按项目分组的每日笔记规则",
+      "summaryEn": "I updated the writing guide for notes that cover more than one project. New details join existing sections, and a second project's sections are grouped under their own heading while keeping order and links.",
+      "summaryZh": "我更新了写作指南，用来处理涉及多个项目的笔记。新细节会并入已有章节；出现第二个项目时，会把各项目的章节分别归到同一标题下，并保持原有顺序和链接。",
+      "bodyZh": "我更新了写作指南，用来处理涉及多个项目的笔记。\n\n## 按项目整理每日笔记\n\n如果新的细节适合放进已有章节，我就把它并入那里。如果第二个项目需要单独的章节，我会把第一个项目的各个章节归到同一个标题下，保持它们的顺序和链接，再把新项目加在末尾。[12 月 14 日的笔记](https://github.com/litomore-live/notes/blob/fd75903c4e3b7a626de6518f69109819a21830fa/notes/2026/2026-12-14.md)就是一个例子：三条 Agent Discord Presence 的更新放在一起，后面是 Bilibili 播放队列。[写作指南变更](https://github.com/litomore-live/notes/commit/6c23dade9f984ce8a13c966afdcbb1ceaac67b73)\n"
+    },
     "2026-12-14": {
       "sourceHash": "21ac5a333f304b5286d7cb63695f78be9788798d835ad8a7ba5c74b87993dfcb",
       "titleEn": "Per-session Discord sharing and smarter playback queue",

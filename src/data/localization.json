@@ -1,5 +1,13 @@
 {
   "notes": {
+    "2026-12-16": {
+      "sourceHash": "86ed4ce3566c39dc87af62e4e7569ff70a429b2d46e77029ec3a47a48594fb95",
+      "titleEn": "Turning Simple Icons review into a skill",
+      "titleZh": "把 Simple Icons 审查流程做成技能",
+      "summaryEn": "I turned my manual Inkscape workflow for reviewing Simple Icons into a skill that overlays a submission on the original logo and measures the differences from the paths. It caught a slanted edge in Beszel and showed most of Qwen's difference was just positioning.",
+      "summaryZh": "我把手动用 Inkscape 审查 Simple Icons 的流程做成了一个技能，它会把提交的图标叠在原始标志上，并直接根据路径测量差异。它发现了 Beszel 图标中略微倾斜的边缘，也显示 Qwen 的大部分差异只是位置偏移。",
+      "bodyZh": "我把[我手动使用 Inkscape 的流程](https://github.com/simple-icons/simple-icons/discussions/9351)用于审查 Simple Icons，做成了一个[技能](https://github.com/simple-icons/skills/blob/62e9adcef7809f1bc4cb27b2f05a98695061dee5/skills/simple-icons-icon-review/SKILL.md)。\n\n## 将图标 PR 与原始标志对比\n\n以前我要下载两个 SVG，把官方标志缩放到 24 × 24 的画布内，居中并重新着色，这样才能看出两个形状哪里不同。[技能的第一版](https://github.com/simple-icons/skills/commit/d89ab663d8f2f6ac36c25fd6a6b7808419698f8e)把灰色的原图放在黑色提交图标上方的单独图层里。这让我很容易就发现了 [Beszel](https://github.com/simple-icons/simple-icons/pull/15222) 中字母 B 底边略微倾斜，尽管该图标通过了 lint 检查。\n\n我先从像素对比入手，后来用 [Skia PathOps](https://api.skia.org/SkPathOps_8h.html) [直接根据路径测量差异区域的面积](https://github.com/simple-icons/skills/commit/62e9adcef7809f1bc4cb27b2f05a98695061dee5)。在 `diff.svg` 中，红色表示提交的图标多出的部分，蓝色表示缺失的部分。隐藏灰色的重叠图层后，就只剩这两个区域。\n\n### 有多少差异只是位置问题？\n\n在 [Qwen 的更新](https://github.com/simple-icons/simple-icons/pull/15225/commits/22812d4ff3ea0ec91e2bb2fc612efe93d5969a3c)中，图标大约偏左 0.2 px。与 [Qwen 自己的 SVG](https://github.com/QwenLM/qwen-code/blob/dd7b0be93be1abd41f778588b3407496940e4931/packages/web-shell/client/public/assets/icon.svg) 相比，红色和蓝色区域占合并面积的 5.18%。对提交图标的副本进行缩放和居中后，这一比例降到了 0.18%。剩余最大的轮廓差异约为 0.035 px，位于标志顶部附近。\n\n我试过轮廓热力图，但觉得在叠加图中更容易看出差异。现在技能默认显示叠加图以及红色和蓝色区域。热力图仍可通过 `--heatmap` 使用。\n"
+    },
     "2026-12-15": {
       "sourceHash": "5378e0f68a9794c332fd03dea1599e37bc9f4159dc60190e6c3dd219f895f860",
       "titleEn": "Writing guide now groups daily notes by project",

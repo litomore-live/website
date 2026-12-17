@@ -157,7 +157,10 @@ button, a, select, input { -webkit-tap-highlight-color: transparent; }
 .archive-panel a { padding-block: 17px; }
 .archive-panel .note-rows strong { font-size: 1.12rem; }
 .article-wrap { max-width: 855px; }
-.back, .source-link { display: inline-flex; align-items: center; gap: 7px; font-size: .9rem; color: var(--muted); }
+.back, .source-link { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); }
+.back { font-size: .9rem; }
+.source-link { margin-left: auto; }
+.note-article time { white-space: nowrap; }
 .note-article { margin-top: 16px; padding: clamp(20px, 4vw, 46px); }
 .note-article header { padding-bottom: 22px; border-bottom: 1px dashed #c8bad4; }
 .note-article h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
@@ -282,6 +285,8 @@ button, a, select, input { -webkit-tap-highlight-color: transparent; }
   .header-links { gap: 6px; }
   .github-link { width: 44px; height: 44px; justify-content: center; }
   .github-link span, .github-link svg:last-child { display: none; }
+  .note-article .note-date { font-size: .75rem; gap: 4px; }
+  .source-link { gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; }

@@ -1,5 +1,13 @@
 {
   "notes": {
+    "2026-12-18": {
+      "sourceHash": "fd2ef8fd30a544a8a2e0d4bc405a8400d053564730e42048c78ec8dd3be190ab",
+      "titleEn": "Fixing stretched OpenGraph icons in Firefox",
+      "titleZh": "修复 Firefox 中被拉伸的 OpenGraph 图标",
+      "summaryEn": "The Simple Icons website's OpenGraph generator stretched icons in Firefox 162 because of a canvas regression with SVGs that have a viewBox but no width or height. I fixed it by setting the SVG's width and height to 24 before drawing it.",
+      "summaryZh": "由于 Firefox 162 的 canvas 回归问题，Simple Icons 网站的 OpenGraph 生成器会拉伸只有 viewBox、没有宽高的 SVG 图标。我在绘制前将 SVG 的宽高设为 24，已修复该问题。",
+      "bodyZh": "## Firefox 中被拉伸的 OpenGraph 图标\n\nSimple Icons 网站的 OpenGraph 生成器在 Firefox 162 中会拉伸图标。[Mozilla bug 2104482](https://bugzilla.mozilla.org/show_bug.cgi?id=2104482) 记录了这个 canvas 回归问题：当 SVG 有 `viewBox` 但没有显式的宽度或高度时，Firefox 162 可能会以错误的尺寸绘制它。在该 bug 报告中，本应填满画布的圆形不再填满。\n\n我[修复了渲染问题](https://github.com/simple-icons/simpleicons.org/commit/b5fd6ec178e068c1eab49a5ff5717a4ce483b66f)：在将 SVG 绘制到 canvas 之前，先把它的宽度和高度设为 24。这个修复只改变用于渲染预览的 SVG，图标文件本身没有变化。\n"
+    },
     "2026-12-17": {
       "sourceHash": "28efa0c88e212ee92f152fb872394f26d510f24590bebf94c2e00a93e660fbde",
       "titleEn": "Singlepath turns SVG icons into one monochrome path",

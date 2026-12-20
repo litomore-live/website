@@ -1,6 +1,6 @@
 import { useLocale } from './locale';
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Pause, Play, Search } from 'lucide-react';
+import { Check, Copy, FlaskConical, Pause, Play, Search } from 'lucide-react';
 import { usePlayer } from './Audio';
 import { content, type Voice } from './content';
 
@@ -79,6 +79,10 @@ export function VoicesPage() {
   return <main id="main" tabIndex={-1} className="inner-page wrap">
     <div className="page-intro">
       <h1>{t('Chat voices')}</h1><p>{t('Play a sample, then copy its')} <code>/voice</code> {t('command into Bilibili chat. That voice will read your messages aloud.')}</p>
+      <p className="fish-audio-note">
+        <FlaskConical size={16} aria-hidden="true"/>
+        <span><strong>{t('Want to try a Fish Audio voice?')}</strong> {t('These voices are still experimental. For now, contact the streamer directly to choose one.')}</span>
+      </p>
     </div>
     <section className="voice-filters" aria-label={t('Filter voices')}>
       <label className="voice-search"><Search size={18} aria-hidden="true"/><input type="search" placeholder={t('Search voices')} aria-label={t('Search voices')} value={query}

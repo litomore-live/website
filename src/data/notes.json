@@ -1,5 +1,10 @@
 [
   {
+    "date": "2026-12-20",
+    "file": "notes/2026/2026-12-20.md",
+    "body": "## DeepSeek Flash for stream translations\n\nI [switched the translation workflow](https://github.com/litomore-live/website/commit/c4af620302c08d646ceacf1833e2f76d42d3e2b9) on [litomore.live](https://litomore.live) from Copilot to DeepSeek Flash. When I publish a new note like this one, the workflow asks DeepSeek to translate it into Simplified Chinese and write a title and summary in both languages. It also gives each new voice a Chinese label and translates its sample greeting into English.\n\nThe [GitHub Agentic Workflow](https://github.com/litomore-live/website/blob/c4af620302c08d646ceacf1833e2f76d42d3e2b9/.github/workflows/localize.md) uses Codex as the engine and `deepseek-flash` as the model. I pointed Codex at DeepSeek's OpenAI-compatible API by setting `OPENAI_BASE_URL` to `https://api.deepseek.com`. The update workflow passes in `DEEPSEEK_API_KEY` and only sends new or changed text for translation.\n\nI added a [Translated by DeepSeek badge](https://github.com/litomore-live/website/commit/93431eafac53c8b31e56cd8502c33056cf8cb51d) to the website's README. Click the badge to see how the workflow is configured.\n"
+  },
+  {
     "date": "2026-12-18",
     "file": "notes/2026/2026-12-18.md",
     "body": "## Stretched OpenGraph icons in Firefox\n\nThe Simple Icons website's OpenGraph generator was stretching icons in Firefox 162. [Mozilla bug 2104482](https://bugzilla.mozilla.org/show_bug.cgi?id=2104482) tracks a canvas regression: when an SVG has a `viewBox` but no explicit width or height, Firefox 162 can draw it at the wrong size. In the bug report, a circle that should fill the canvas no longer does.\n\nI [fixed the rendering](https://github.com/simple-icons/simpleicons.org/commit/b5fd6ec178e068c1eab49a5ff5717a4ce483b66f) by setting the SVG's width and height to 24 before drawing it to the canvas. The fix only changes the SVG used to render the preview; the icon files themselves are unchanged.\n"

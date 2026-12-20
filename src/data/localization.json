@@ -1,5 +1,13 @@
 {
   "notes": {
+    "2026-12-20": {
+      "sourceHash": "21cbd4330be46bc3771fddd95c68a02343f7bf10996a0a9d47842af61a0b1d65",
+      "titleEn": "Switching stream translations to DeepSeek Flash",
+      "titleZh": "直播内容翻译改用 DeepSeek Flash",
+      "summaryEn": "I switched the litomore.live translation workflow from Copilot to DeepSeek Flash, using Codex with the deepseek-flash model through DeepSeek's OpenAI-compatible API. The workflow translates new or changed notes and voice text, and I added a “Translated by DeepSeek” badge to the README that links to its configuration.",
+      "summaryZh": "我把 litomore.live 的翻译工作流从 Copilot 换成了 DeepSeek Flash，并通过 DeepSeek 的 OpenAI 兼容 API 让 Codex 使用 deepseek-flash 模型。工作流会翻译新增或改动过的笔记和语音文本，我还在 README 中添加了「由 DeepSeek 翻译」徽章，点击即可查看工作流的配置。",
+      "bodyZh": "## 用 DeepSeek Flash 翻译直播内容\n\n我[切换了翻译工作流](https://github.com/litomore-live/website/commit/c4af620302c08d646ceacf1833e2f76d42d3e2b9)，在 [litomore.live](https://litomore.live) 上把 Copilot 换成了 DeepSeek Flash。当我发布像这篇一样的新笔记时，工作流会让 DeepSeek 把它翻译成简体中文，并用两种语言写出标题和摘要。它还会为每个新增声音提供中文标签，并把示例问候语翻译成英文。\n\n这个 [GitHub Agentic Workflow](https://github.com/litomore-live/website/blob/c4af620302c08d646ceacf1833e2f76d42d3e2b9/.github/workflows/localize.md) 使用 Codex 作为引擎、`deepseek-flash` 作为模型。我把 `OPENAI_BASE_URL` 设为 `https://api.deepseek.com`，让 Codex 指向 DeepSeek 提供的 OpenAI 兼容 API。更新工作流会传入 `DEEPSEEK_API_KEY`，并且只把新增或改动过的文本送去翻译。\n\n我还为网站的 README 添加了[「由 DeepSeek 翻译」徽章](https://github.com/litomore-live/website/commit/93431eafac53c8b31e56cd8502c33056cf8cb51d)。点击徽章即可查看工作流的配置方式。\n"
+    },
     "2026-12-18": {
       "sourceHash": "fd2ef8fd30a544a8a2e0d4bc405a8400d053564730e42048c78ec8dd3be190ab",
       "titleEn": "Fixing stretched OpenGraph icons in Firefox",

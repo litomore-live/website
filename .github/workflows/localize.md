@@ -4,11 +4,18 @@ on:
   bots: ["litomore-live[bot]"]
   workflow_call:
     secrets:
-      COPILOT_GITHUB_TOKEN:
+      DEEPSEEK_API_KEY:
         required: true
 permissions:
   contents: read
-engine: copilot
+engine:
+  id: codex
+  model: deepseek-flash
+  model-provider: openai
+  env:
+    CODEX_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+    OPENAI_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+    OPENAI_BASE_URL: https://api.deepseek.com
 tools:
   github: false
   edit:
@@ -21,7 +28,8 @@ safe-outputs:
   threat-detection:
     report-as-issue: false
 network:
-  allowed: []
+  allowed:
+    - api.deepseek.com
 steps:
   - name: Download changed source text
     uses: actions/download-artifact@v8

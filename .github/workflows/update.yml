@@ -94,7 +94,7 @@ jobs:
       pull-requests: read
     uses: ./.github/workflows/localize.lock.yml
     secrets:
-      COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
 
   publish:
     needs: [prepare, localize]

@@ -21,31 +21,6 @@ const fields = {
   voices: ['labelZh', 'greetingEn'],
 };
 
-// Preserve the Markdown structure and destinations, including inline code and command examples.
-async function markdownShape(markdown) {
-  const { unified } = await import('unified');
-  const { default: remarkParse } = await import('remark-parse');
-  const { default: remarkGfm } = await import('remark-gfm');
-  function shape(node, inParagraph = false) {
-    const { type, depth, url, identifier, lang, meta, checked, align, ordered, start, value, children } = node;
-    if (type === 'text') return [];
-    const paragraphContent = inParagraph || type === 'paragraph';
-    const inlineCode = [];
-    const childShapes = children?.flatMap(child => {
-      // Keep each literal in its paragraph and formatting context, allowing local word order.
-      if (paragraphContent && child.type === 'inlineCode') {
-        inlineCode.push(child.value);
-        return [];
-      }
-      return shape(child, paragraphContent);
-    });
-    return [[type, depth, url, identifier, lang, meta, checked, align, ordered, start,
-      ['code', 'inlineCode', 'html'].includes(type) ? value : undefined,
-      inlineCode.sort(), childShapes]];
-  }
-  return shape(unified().use(remarkParse).use(remarkGfm).parse(markdown));
-}
-
 const request = { notes: [], voices: [] };
 const next = { notes: Object.create(null), voices: Object.create(null) };
 const result = mode === 'apply' ? await read(path) : null;
@@ -73,8 +48,12 @@ for (const [group, entries] of Object.entries(sources)) {
     if (mode === 'request') continue;
     const row = updates.get(id);
     if (row?.sourceHash !== sourceHash || !complete(row)) throw new Error('Missing, stale or incomplete translation: ' + id);
-    if (group === 'notes' && !isDeepStrictEqual(await markdownShape(source.body), await markdownShape(row.bodyZh))) {
-      throw new Error('Markdown structure, code or links changed: ' + id);
+    if (group === 'notes') {
+      // The prepare job generates requests before installing Markdown dependencies.
+      const { markdownShape } = await import('./markdown-shape.mjs');
+      if (!isDeepStrictEqual(markdownShape(source.body), markdownShape(row.bodyZh))) {
+        throw new Error('Markdown structure, code or links changed: ' + id);
+      }
     }
     next[group][id] = { sourceHash, ...Object.fromEntries(fields[group].map(field => [field, row[field]])) };
     updates.delete(id);

@@ -16,9 +16,10 @@ and `voices`. Return each requested entry once and copy its `sourceHash` and
 - Translate the complete note into natural Simplified Chinese in `bodyZh`.
   Preserve the author's perspective, paragraph order, Markdown structure, link
   destinations and code blocks. Keep commands and identifiers exact. Within a
-  paragraph, reorder inline code as Chinese phrasing requires. Keep each span
-  in its original formatting context (such as a link caption) and preserve the
-  number of occurrences. Translate link captions and headings.
+  paragraph, reorder links, emphasis, strikethrough and inline code as Chinese
+  phrasing requires. Keep each span in its original formatting context (such as
+  a link caption) and preserve the number of occurrences. Keep images, HTML
+  and hard line breaks in place. Translate link captions and headings.
   Keep the title and summary in their own fields.
 - For each voice, provide a readable Chinese label in `labelZh` based on its
   names and an English translation of its sample greeting in `greetingEn`.

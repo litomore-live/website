@@ -168,10 +168,11 @@ button, a, select, input { -webkit-tap-highlight-color: transparent; }
 .prose p, .prose h2, .prose h3 { margin-top: 1.15em; }
 .prose h2, .prose h3 { line-height: 1.35; }
 .prose a, .sample-player p a, .voice-card p a { color: #69439a; text-decoration: underline; text-underline-offset: 3px; }
-.prose code, .page-intro code { padding: 2px 4px; background: #f2eaf9; font-size: .9em; border-radius: 3px; }
+.prose code:not(pre > code), .page-intro code { padding: 2px 4px; background: #f2eaf9; font-size: .9em; border-radius: 3px; }
+.prose pre { overflow-x: auto; padding: 12px; background: #f2eaf9; border-radius: 6px; font: .9em/1.55 var(--mono); }
+.prose pre code { font: inherit; }
 .note-credit { margin-top: 26px; border-top: 1px dashed #cec1d8; padding-top: 16px; font-size: .84rem; color: var(--muted); }
 .note-credit a { text-decoration: underline; }
-.prose pre { overflow-x: auto; padding: 12px; }
 .prose img { max-width: 100%; }
 .fish-audio-note { display: flex; gap: 6px; margin-top: 8px; font-size: .875rem; }
 .fish-audio-note svg { flex: none; margin-top: calc((1lh - 16px) / 2); color: #8852b9; }

@@ -1,5 +1,13 @@
 {
   "notes": {
+    "2026-12-24": {
+      "sourceHash": "532bbb115b2bb06e87e888f0704da4d6710816014e0e8a99451e46474a97068b",
+      "titleEn": "Cutting out details and adding gaps in one region in Singlepath 0.0.8",
+      "titleZh": "Singlepath 0.0.8：在同一区域内镂空细节并留出间隙",
+      "summaryEn": "I shipped Singlepath 0.0.8 with a Mixed update that can cut out enclosed details and add gaps along the remaining color boundaries in the same connected region. I demonstrated the update on four fox designs and a clearer ladybug example, with a strategy guide to replay the steps and a region editor for choosing cutout colors and adjusting gaps.",
+      "summaryZh": "我发布了 Singlepath 0.0.8，更新后的混合策略可以在同一连通区域内镂空被包围的细节，并沿其余颜色边界留出间隙。我用四种狐狸设计测试了这次更新，并通过更直观的瓢虫示例展示了两个步骤；策略指南可以重放这些步骤，区域编辑器则能选择要镂空哪些颜色并调整间隙。",
+      "bodyZh": "周二，我用[一枚火箭](2026-12-22.md)展示了 Singlepath 如何混合使用镂空和留缝。狐狸图标让我发现了之前遗漏的情况。\n\n## 一个连通形状中的镂空与留缝\n\n火箭给 Singlepath 提供了两个独立区域来处理。它可以镂空箭体上的舷窗，并在两束火焰之间留出间隙。但当我尝试 `noto:fox` 时，整张脸是一个连通区域，Singlepath 对所有部分都选择了留缝。可眼睛完全位于脸部内部，胡须也位于白色脸颊内部。既然可以把它们镂空，何必再给每处画一圈轮廓呢？\n\n我发布了 [Singlepath 0.0.8](https://github.com/LitoMore/singlepath/releases/tag/v0.0.8)，其中更新了 **混合** 策略。它现在可以镂空被包围的细节，并在同一区域内沿其余颜色边界留出间隙。这是我为编辑器制作的[狐狸示例](https://github.com/LitoMore/singlepath/blob/v0.0.8/fixtures/fox.svg)，效果如下。\n\n![内置狐狸图标的彩色版、留缝版和混合版。留缝会给眼睛和胡须描上轮廓；混合会把它们镂空，同时沿两侧脸颊各保留一条细线。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-24/fox-strategies.svg)\n\n我用 Singlepath 处理了四种狐狸设计。在大眼睛那一款上，转成单色后仍然很难分清眼睛和周围的阴影。瓢虫则让两个步骤变得容易看清得多。\n\n请看左边的六个斑点。**镂空**会一次挖空全部六个斑点。**分层留缝**随后把头部与翅膀分开，并在两片翅膀之间留出一道接缝。整只瓢虫仍然只用一个 SVG `<path>` 就能表示。\n\n![瓢虫、蘑菇、游戏手柄和相机从彩色转为单色。斑点、按键和镜头细节先被镂空，随后再由细窄的留缝分开较大的形状。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-24/singlepath-mixed-wide.webp)\n\n在[策略指南](https://litomore.github.io/singlepath/#how-strategy-selection-works)中，选择 **瓢虫 → 决策** 即可重放这些步骤。你可以在全部四个示例和狐狸之间切换。在[区域编辑器](https://github.com/LitoMore/singlepath/blob/v0.0.8/references/monochrome.md#adjust-one-region-in-the-browser)里，我现在可以选择要镂空哪些颜色，并在同一区域内调整间隙的宽度和位置。\n"
+    },
     "2026-12-23": {
       "sourceHash": "7271e8f14667381c033f8b960938f93bf270ce7c5bff9a09f6a3d5c671e2b41a",
       "titleEn": "Font-aware terminal widths, from logos to spaceships",

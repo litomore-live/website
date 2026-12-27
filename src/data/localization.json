@@ -1,5 +1,13 @@
 {
   "notes": {
+    "2026-12-27": {
+      "sourceHash": "ac87221371b798559b21e4aa1316d8554e047a5810acb33fbf7057c691204c34",
+      "titleEn": "Adding monthly traffic badges to Shields.io",
+      "titleZh": "为 Shields.io 添加月度流量徽章",
+      "summaryEn": "I opened PR #12416 to replace the manually updated traffic figures in the Shields.io README and Donate page with monthly badges that let the project report its own traffic. The badges use Cloudflare data for requests and data served on `img.shields.io` plus unique visitors across the entire `shields.io` zone, sharing one GraphQL query with an in-memory cache on each Fly.io Machine.",
+      "summaryZh": "我提交了 PR #12416，让 Shields.io 用月度徽章展示自己的流量，取代 README 和捐赠页面上原本需要手动更新的流量数据。这些徽章使用 Cloudflare 的数据：`img.shields.io` 的请求量和传输数据量，以及整个 `shields.io` 区域的独立访客数；三者共用同一个 GraphQL 查询，并在每台 Fly.io Machine 上各有一份内存缓存。",
+      "bodyZh": "Shields.io 的 README 和捐赠页面原本都有需要我们手动更新的流量数据。我提交了[PR #12416](https://github.com/badges/shields/pull/12416)，让 Shields.io 通过徽章自行展示流量。\n\n## Shields.io 的月度流量徽章\n\n我借用了 [Simple Icons CDN](https://github.com/LitoMore/simple-icons-cdn) 的标签和数字格式。下面展示的是徽章使用示例数据时的效果；贡献者在不提供 Cloudflare 令牌的情况下运行项目时，看到的就是这组数据。\n\n![每月请求量：24.3 亿](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-27/requests.svg) ![每月独立访客：1,240 万](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-27/unique-visitors.svg) ![每月传输数据量：4.87 TB](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-27/data-served.svg)\n\n我查看流量明细时发现，几乎所有请求都发往了 `img.shields.io`。请求量和传输数据量都按该主机名统计，其中包含缓存命中。Cloudflare 通过统计不同 IP 地址，估算整个 `shields.io` 区域的独立访客数，因此其中可能包含机器人和代理。\n\n这三个徽章都覆盖最近 30 个完整的 UTC 自然日。它们共用[同一个 Cloudflare GraphQL 查询和一份内存缓存](https://github.com/badges/shields/blob/c249d9d82c688f45eeb9fd622354fedc51f678d1/services/shields/traffic.js)。每台 Fly.io Machine 都各自保留一份缓存副本，因此 UTC 午夜后对该机器的第一次徽章请求会刷新这台机器上的三个数值。\n"
+    },
     "2026-12-26": {
       "sourceHash": "f95e247e9ca1b246312c06c7668c6b5de662eb0c8bc7a8b04c723839b7e0ddb7",
       "titleEn": "Refactoring Shields.io badge layout and prototyping Aura and Liquid Glass",

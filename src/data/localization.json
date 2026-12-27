@@ -1,5 +1,13 @@
 {
   "notes": {
+    "2026-12-26": {
+      "sourceHash": "f95e247e9ca1b246312c06c7668c6b5de662eb0c8bc7a8b04c723839b7e0ddb7",
+      "titleEn": "Refactoring Shields.io badge layout and prototyping Aura and Liquid Glass",
+      "titleZh": "重构 Shields.io 徽章布局并试验 Aura 与 Liquid Glass",
+      "summaryEn": "I opened two Shields.io pull requests: one fixes uneven padding around logo-only badges, and the other extracts a shared layout function for four badge styles while preserving rendering across a comparison of 11,000 badges. I also built experimental Aura and Liquid Glass badge styles to test reusing that layout; these are review demos rather than new public styles, and both pull requests remain open.",
+      "summaryZh": "我提交了两个 Shields.io PR：一个修复了仅含徽标的徽章周围的间距不均问题，另一个抽取出共享布局函数供四种徽章样式使用，并在对比 11,000 个徽章时保持了渲染结果一致。我还制作了实验性的 Aura 和 Liquid Glass 徽章样式，以测试它们如何复用该布局；这些只是评审演示，并非新增的公开样式，两个 PR 目前也仍未合并。",
+      "bodyZh": "我重新审视了 Shields.io 的徽章布局方式，并使用一个共享的布局函数尝试了两种新设计。\n\n## 重构 Shields.io 中的徽章布局\n\n### 修复间距不均\n\n在我的[间距 PR](https://github.com/badges/shields/pull/11284) 中，我修复了仅含徽标的徽章周围的间距不均问题。设置 `labelColor` 过去会在右侧残留一块消息底色的空白区域。现在，npm 徽标在 flat、flat-square 和 plastic 样式中都能保持居中，左右各留 5 px；在 for-the-badge 样式中则左右各留 10 px。\n\n![间距修复前后仅含徽标的徽章，放大至 5 倍](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-26/logo-only.webp)\n\n### 共享布局\n\n一项[后续 PR](https://github.com/badges/shields/pull/12392) 抽取出 `calculateLayout()`，让四种徽章样式可以共用相同的水平定位规则。每个渲染器仍会自行测量文本并定义间距，但该函数会决定徽标、分隔线和文本的位置，包括标签或消息为空时的情况。\n\n![53 px 高的 flat 徽章结构拆解，展示了徽标内边距、文本内边距以及徽标与文本之间的间距](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-26/layout.webp)\n\n我将 11,000 个徽章与间距 PR 做了对比。只有 180 个 SVG 在最后几位小数上有所不同，而这些成对结果在 Chrome 中以 1× 和 5× 渲染时逐像素完全一致。\n\n### 尝试 Aura 与 Liquid Glass\n\n我做了两种实验性徽章样式，以观察新设计能多容易地复用这套布局。Aura 使用柔和的光晕，Liquid Glass 则带有圆润的反光表面。两者都沿用了相同的徽标放置和空文本处理规则。\n\n![Aura 与 Liquid Glass 徽章在浅色和深色主题下的示例](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-26/styles.webp)\n\n这些只是评审用的演示，并非 Shields.io 新增的公开样式。两个 PR 目前仍未合并。\n"
+    },
     "2026-12-25": {
       "sourceHash": "d55ae6689cdf584565f143af3ad1f4ce6ca3ea1619e848348d8c94b66ecaf0a0",
       "titleEn": "Adding a searchable activity log and viewer profiles to my Bilibili chat reader",

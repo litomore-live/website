@@ -12,6 +12,16 @@ Edit stream reports in [litomore-live/notes](https://github.com/litomore-live/no
 
 Use the [design guide](DESIGN.md) for typography, layout, artwork sources, and image prompts.
 
+### Embed a video in a note
+
+Put a direct MP4 or WebM link in its own paragraph. The link text becomes the player caption and still opens the original file. For a side-by-side comparison, separate the links with a middle dot in the same paragraph.
+
+```markdown
+[Centered dialog](./demos/dialog.mp4) · [Sidebar](./demos/sidebar.webm)
+```
+
+The players stack on narrow screens. Links inside sentences stay inline.
+
 ## Credits
 
 - LitoMore's stream notes are distributed under [CC BY-NC-SA 4.0](public/licenses/notes.txt).

@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ArrowLeft, CalendarDays, ExternalLink } from 'lucide-react';
+import { NoteParagraph } from './NoteVideo';
 import { NotFound } from './App';
 import { content, organization, paths } from './content';
 import { useLocale } from './locale';
@@ -30,6 +31,7 @@ export function NotePage() {
       <h1>{note.title}</h1><p className="article-summary">{note.summary}</p>
     </header>
       <div className="prose" lang={locale}><Markdown remarkPlugins={[remarkGfm]} components={{
+        p: ({ children }) => <NoteParagraph file={note.file}>{children}</NoteParagraph>,
         a: ({ href, children }) => {
           const target = href ? link(href) : undefined;
           return target?.startsWith('/') ? <Link to={target}>{children}</Link> : <a href={target}>{children}</a>;

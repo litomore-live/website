@@ -66,9 +66,16 @@ function Header({ page }: { page: string }) {
 }
 function Footer() {
   const { t } = useLocale();
-  return <footer className="site-footer"><div className="wrap footer-row"><Brand/><div>
-    <a href="https://discord.gg/XAEpsV3vQA">Discord</a><a href="https://qm.qq.com/q/annZa9CiTC">{t('QQ group')}</a>
-    <a href={organization + '/assets'}>{t('Pixel art')}</a><a href={organization}>GitHub</a></div></div></footer>;
+  return <footer className="site-footer"><div className="wrap footer-row">
+    <div className="footer-brand">
+      <Brand/>
+      <span>{t('Styled with')} <a href="https://litomore-live.github.io/ui/">LitoMore Live UI</a></span>
+    </div>
+    <div className="footer-links">
+      <a href="https://discord.gg/XAEpsV3vQA">Discord</a><a href="https://qm.qq.com/q/annZa9CiTC">{t('QQ group')}</a>
+      <a href={organization + '/assets'}>{t('Pixel art')}</a><a href={organization}>GitHub</a>
+    </div>
+  </div></footer>;
 }
 export function NotFound() {
   const { t, href } = useLocale();

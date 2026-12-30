@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { AudioLines, Blocks, BookOpen, CodeXml, Monitor, PenTool, ShieldCheck } from 'lucide-react';
+import { AudioLines, Blocks, BookOpen, Code, Monitor, PenTool, ShieldCheck } from '../src/Icons.tsx';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas';
 import registry from '../src/projects.json' with { type: 'json' };
@@ -43,7 +43,7 @@ function titleLines(ctx, title, size) {
 
 const icons = {
   'simple-icons': Blocks, singlepath: PenTool, 'blivechat-say': AudioLines,
-  'agent-discord-presence': Monitor, shields: ShieldCheck, website: CodeXml, notes: BookOpen,
+  'agent-discord-presence': Monitor, shields: ShieldCheck, website: Code, notes: BookOpen,
 };
 function draw(ctx, avatar, note, project, icon) {
   function rect(x, y, w, h, color = ink) {
@@ -66,7 +66,7 @@ function draw(ctx, avatar, note, project, icon) {
   titleLines(ctx, note.title, 66);
   rect(65, 521, 56, 56);
   rect(69, 525, 48, 48, pink);
-  ctx.drawImage(icon, 75, 531);
+  ctx.drawImage(icon, 73, 529);
   label(project, 138, 552, '30px Heading, Han', 586);
   rect(786, 119, 364, 412);
   rect(774, 107, 364, 412);
@@ -91,7 +91,7 @@ export async function renderCards(content) {
   const avatar = await loadImage('public/art/streamer.webp');
   const badges = {};
   for (const [key, icon] of Object.entries(icons)) {
-    const svg = renderToStaticMarkup(createElement(icon, { size: 36, color: ink }));
+    const svg = renderToStaticMarkup(createElement(icon, { size: 40 }));
     badges[key] = await loadImage(Buffer.from(svg));
   }
   const canvas = createCanvas(1200, 630);

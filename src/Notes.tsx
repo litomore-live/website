@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router';
 import { notesFeedPath, useLocale } from './locale';
-import { CalendarDays, ChevronRight, Rss } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Calendar, ChevronRight, Rss } from './Icons';
 import { NotFound } from './App';
 import { content, projectFor, type Note } from './content';
 
@@ -9,16 +9,16 @@ export function NoteRows({ latest = false, items }: { latest?: boolean; items?: 
   const { notes } = content[locale];
   return <ol className="note-rows">{(latest ? notes.slice(0, 3) : items ?? notes).map((note, index) =>
     <li key={note.date}><Link to={note.url}>
-      <div><div className="note-date"><CalendarDays size={13}/><time dateTime={note.date}>{note.date.replaceAll('-', '.')}</time>
+      <div><div className="note-date"><Calendar size={16}/><time dateTime={note.date}>{note.date.replaceAll('-', '.')}</time>
         {!items && index === 0 && <span className="latest">{t('Latest')}</span>}</div><strong>{note.title}</strong>{!latest && <p className="note-summary">{note.summary}</p>}</div>
-      <ChevronRight size={18}/></Link></li>)}</ol>;
+      <ChevronRight size={16}/></Link></li>)}</ol>;
 }
 
 export function NotesPage() {
   const { locale, t } = useLocale();
   return <main id="main" tabIndex={-1} className="inner-page wrap"><div className="page-intro">
     <h1>{t('Stream notes')}</h1><p>{t('Browse by date to find the projects, tools, and links from each stream.')}</p>
-    <a className="feed-link" href={notesFeedPath(locale)} type="application/rss+xml"><Rss size={16} aria-hidden="true"/> {t('Subscribe via RSS')}</a>
+    <a className="feed-link" href={notesFeedPath(locale)} type="application/rss+xml"><Rss/> {t('Subscribe via RSS')}</a>
   </div>
     <ProjectLinks/>
     <div className="archive-panel"><NoteRows/></div></main>;
@@ -42,13 +42,13 @@ export function ProjectPage() {
   if (!project) return <NotFound/>;
   return <main id="main" tabIndex={-1} className="inner-page wrap">
     <div className="page-intro">
-      <Link className="back" to={href('/notes/')}>← {t('All stream notes')}</Link>
+      <Link className="back" to={href('/notes/')}><ArrowLeft/> {t('All stream notes')}</Link>
       <h1>{t('Stream notes for {project}').replace('{project}', project.name)}</h1>
       <p>{project.description}</p>
       <div className="project-resources">
-        {project.site && <a className="feed-link" href={project.site}>{t('Project website')} ↗</a>}
-        <a className="feed-link" href={'https://github.com/' + project.repo}>{t('Source code')} ↗</a>
-        {project.id === 'blivechat-say' && <Link className="feed-link" to={href('/voices/')}>{t('Chat voices')} →</Link>}
+        {project.site && <a className="feed-link" href={project.site}>{t('Project website')} <ArrowUpRight size={16}/></a>}
+        <a className="feed-link" href={'https://github.com/' + project.repo}>{t('Source code')} <ArrowUpRight size={16}/></a>
+        {project.id === 'blivechat-say' && <Link className="feed-link" to={href('/voices/')}>{t('Chat voices')} <ArrowRight size={16}/></Link>}
       </div>
     </div>
     <div className="archive-panel"><NoteRows items={project.notes}/></div>

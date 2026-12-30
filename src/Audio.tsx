@@ -1,6 +1,6 @@
 import { useLocale } from './locale';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Play, Square } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play, Stop } from './Icons';
 import { content, type Sample } from './content';
 
 export function usePlayer() {
@@ -69,12 +69,12 @@ export function SamplePlayer() {
     </div>
     <div className="sample-controls">
       <button className="sample-play" type="button" onClick={() => player.toggle(voice)}>
-        {playing ? <Square size={14} fill="currentColor" aria-hidden="true"/> : <Play size={16} fill="currentColor" aria-hidden="true"/>}
+        {playing ? <Stop/> : <Play/>}
         {t(playing ? 'Stop preview' : 'Play sample')}
       </button>
       <div className="sample-navigation">
-        <button type="button" onClick={() => step(-1)} aria-label={t('Previous voice')}><ChevronLeft size={18} aria-hidden="true"/></button>
-        <button type="button" onClick={() => step(1)} aria-label={t('Next voice')}><ChevronRight size={18} aria-hidden="true"/></button>
+        <button type="button" onClick={() => step(-1)} aria-label={t('Previous voice')}><ChevronLeft/></button>
+        <button type="button" onClick={() => step(1)} aria-label={t('Next voice')}><ChevronRight/></button>
       </div>
     </div>
     {player.failed === voice.id && <p role="status">{t('Playback failed.')} <a href={voice.audio}>{t('Open audio file')}</a></p>}

@@ -2,7 +2,7 @@ import { Link, useLoaderData, useLocation, type LoaderFunctionArgs } from 'react
 import Markdown, { type Components } from 'react-markdown';
 import { ProjectLinks } from './Notes';
 import remarkGfm from 'remark-gfm';
-import { ArrowLeft, CalendarDays, ExternalLink } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Calendar, ExternalLink } from './Icons';
 import { NoteParagraph } from './NoteVideo';
 import { NotFound } from './App';
 import { content, legacyPaths, organization, paths, relatedNotes } from './content';
@@ -46,11 +46,11 @@ export function NotePage() {
     return url.href;
   }
   return <main id="main" tabIndex={-1} className="inner-page wrap article-wrap">
-    <Link className="back" to={href('/notes/')}><ArrowLeft size={16}/> {t('All stream notes')}</Link>
+    <Link className="back" to={href('/notes/')}><ArrowLeft/> {t('All stream notes')}</Link>
     <article className="note-article"><header>
       <div className="note-date">
-        <CalendarDays size={16}/><time dateTime={note.date}>{note.date}</time>
-        <a className="source-link" href={source}>{t('Read on GitHub')} <ExternalLink size={14}/></a>
+        <Calendar size={16}/><time dateTime={note.date}>{note.date}</time>
+        <a className="source-link" href={source}>{t('Read on GitHub')} <ExternalLink size={16}/></a>
       </div>
       <h1>{note.title}</h1><ProjectLinks note={note}/><p className="article-summary">{note.summary}</p>
     </header>
@@ -69,8 +69,8 @@ export function NotePage() {
       {related.map(item => <Link key={item.url} to={item.url}><time>{item.date}</time>{item.title}</Link>)}
     </section>}
     <nav className="note-neighbors" aria-label={t('Stream notes')}>
-      {notes[index + 1] && <Link rel="prev" to={notes[index + 1].url}><span>← {t('Previous note')}</span>{notes[index + 1].title}</Link>}
-      {notes[index - 1] && <Link rel="next" to={notes[index - 1].url}><span>{t('Next note')} →</span>{notes[index - 1].title}</Link>}
+      {notes[index + 1] && <Link rel="prev" to={notes[index + 1].url}><span><ArrowLeft size={16}/> {t('Previous note')}</span>{notes[index + 1].title}</Link>}
+      {notes[index - 1] && <Link rel="next" to={notes[index - 1].url}><span>{t('Next note')} <ArrowRight size={16}/></span>{notes[index - 1].title}</Link>}
     </nav>
   </main>;
 }

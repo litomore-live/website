@@ -1,6 +1,6 @@
 import { useLocale, translate, type Locale, type Message } from './locale';
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, FlaskConical, Pause, Play, Search } from 'lucide-react';
+import { Check, Copy, Flask, Pause, Play, Search } from './Icons';
 import { usePlayer } from './Audio';
 import { content } from './content';
 import details from './data/voices.json';
@@ -95,12 +95,12 @@ export function VoicesPage() {
     <div className="page-intro">
       <h1>{t('Chat voices')}</h1><p>{t('Play a sample, then copy its')} <code>/voice</code> {t('command into Bilibili chat. That voice will read your messages aloud.')}</p>
       <p className="fish-audio-note">
-        <FlaskConical size={16} aria-hidden="true"/>
+        <Flask size={16}/>
         <span><strong>{t('Want to try a Fish Audio voice?')}</strong> {t('These voices are still experimental. For now, contact the streamer directly to choose one.')}</span>
       </p>
     </div>
     <section className="voice-filters" aria-label={t('Filter voices')}>
-      <label className="voice-search"><Search size={18} aria-hidden="true"/><input type="search" placeholder={t('Search voices')} aria-label={t('Search voices')} value={query}
+      <label className="voice-search"><Search/><input type="search" placeholder={t('Search voices')} aria-label={t('Search voices')} value={query}
         onChange={event => { setQuery(event.target.value); player.stop(); }}/></label>
       <div className="filter-groups">{keys.map(filterGroup)}</div>
       <p className="quality-guide">{t('Edge TTS offers neural voices. macOS voices come in Standard, Enhanced, and Premium quality.')}</p>

@@ -1,6 +1,6 @@
 import { Children, isValidElement, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import type { ExtraProps } from 'react-markdown';
-import { Clapperboard, ExternalLink, Play } from 'lucide-react';
+import { Clapperboard, ExternalLink, Play } from './Icons';
 import { useLocale } from './locale';
 
 type Clip = { src: string; caption: ReactNode };
@@ -59,8 +59,8 @@ function NoteVideo({ src, caption }: Clip) {
 
   return <figure className="note-video">
     <figcaption>
-      <Clapperboard size={17} aria-hidden="true"/>
-      <a id={id} href={src}><span>{caption || t('Open video file')}</span><ExternalLink size={14} aria-hidden="true"/></a>
+      <Clapperboard/>
+      <a id={id} href={src}><span>{caption || t('Open video file')}</span><ExternalLink size={16}/></a>
     </figcaption>
     <div className="video-screen">
       <video ref={video} src={src} aria-labelledby={id} playsInline controls={!preview && !failed} tabIndex={preview ? -1 : undefined}
@@ -69,7 +69,7 @@ function NoteVideo({ src, caption }: Clip) {
         onError={() => setFailed(true)}/>
       {preview && <button type="button" aria-labelledby={id + '-play ' + id} onClick={play}>
         <span id={id + '-play'} hidden>{t('Play')}</span>
-        <Play size={24} fill="currentColor" aria-hidden="true"/>
+        <Play size={24}/>
         {duration > 0 && Number.isFinite(duration) && <time dateTime={`PT${duration}S`}>
           {Math.floor(duration / 60)}:{String(duration % 60).padStart(2, '0')}
         </time>}

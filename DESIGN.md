@@ -20,6 +20,8 @@ Write interface copy, note titles, accessibility labels, and project documentati
 
 ## Artwork and prompts
 
+The interface and note sharing cards use [pixel icons](src/Icons.tsx) drawn on a 20 × 20 grid. Follow the [LitoMore Live UI icon prompt](https://github.com/litomore-live/ui/blob/main/prompts/components/icons.md) for new symbols. The pixel versions of Discord, QQ and GitHub share this grid. The site wordmark and character window use [Art.tsx](src/Art.tsx). Give icon-only controls an accessible name in both languages.
+
 The home page uses an 800-pixel WebP of the transparent character. The organization avatar supplies the favicon. The page draws the window frame, grid, pixel hearts, and stars so they can adapt to the layout. See the [character artwork](https://github.com/litomore-live/assets/blob/main/characters/pixel-streamer/source.png) and [organization avatar](https://github.com/litomore-live/assets/blob/main/organization/github-avatar.png).
 
 For new illustrations, keep the purple twin tails, pink headphones, mint hair clips, and stepped pixel outlines. Leave space for the page to render text and interactive controls. Start with the [character prompt](https://github.com/litomore-live/assets/blob/main/prompts/pixel-streamer.txt) or [profile cover prompt](https://github.com/litomore-live/assets/blob/main/prompts/profile-cover.txt).

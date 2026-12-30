@@ -23,7 +23,7 @@ try {
   for (const locale of locales) {
     await writeFile(join('dist', notesFeedPath(locale)), renderFeed(locale));
   }
-  const { renderCards } = await import('./social-cards.mjs');
+  const { renderCards } = await server.ssrLoadModule('/scripts/social-cards.mjs');
   await renderCards(content);
   console.log('Pre-rendered %d pages and 404.html.', paths.length);
 } finally {

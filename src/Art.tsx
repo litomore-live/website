@@ -1,4 +1,4 @@
-import { Camera } from 'lucide-react';
+import { Camera } from './Icons';
 
 export function PixelHeart({ className = '' }: { className?: string }) {
   return <svg className={className} viewBox="0 0 16 14" shapeRendering="crispEdges" aria-hidden="true">
@@ -27,7 +27,7 @@ export function BrandIcon() {
 export function HeroArt() {
   return <div className="hero-art" aria-hidden="true">
     <div className="cam-window">
-      <div className="cam-bar"><span><Camera size={16}/> streamer.cam</span><i>− &nbsp; □ &nbsp; ×</i></div>
+      <div className="cam-bar"><span><Camera/> streamer.cam</span><i>− &nbsp; □ &nbsp; ×</i></div>
       <div className="cam-screen">
         <div className="checker corner-one"/><div className="checker corner-two"/>
         <PixelStar className="window-star"/><PixelStar className="window-star small"/>

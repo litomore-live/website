@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { BookOpen, Camera, ChevronRight, Headphones, Notebook, Tv } from './Icons';
+import { Wordmark } from './Wordmark';
 import { HeroArt, PixelHeart } from './Art';
 import { SamplePlayer } from './Audio';
 import { NoteRows } from './Notes';
@@ -11,7 +12,11 @@ export function Homepage() {
   const { voices } = content[locale];
   return <main id="main" tabIndex={-1} className="home-page"><section className="hero"><div className="wrap hero-inner">
     <div className="hero-copy"><span className="broadcast-tag"><Camera size={16}/> {t('Open source on Bilibili')}</span>
-      <h1>LitoMore<br/><span>Live</span><PixelHeart className="title-heart"/></h1>
+      <h1>
+        <span className="sr-only">LitoMore Live</span>
+        <Wordmark text="LitoMore" shadow="#ff5bbd"/>
+        <span className="hero-live"><Wordmark text="Live" shadow="var(--ink)"/><PixelHeart className="title-heart"/></span>
+      </h1>
       <p>{t('Come hang out while I work on open source.')}<br/>{t('Catch up on stream notes or pick a voice for your chat messages.')}</p>
       <div className="hero-actions"><a className="btn primary" href={liveRoom}><Tv/> {t('Watch on Bilibili')}</a>
         <Link className="btn secondary" to={href('/notes/')}><BookOpen/> {t('Read the notes')}</Link></div>

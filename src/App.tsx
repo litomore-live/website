@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { basePath, languages, localeOf, locales, LocaleContext, localPath, useLocale } from './locale';
+import { Wordmark } from './Wordmark';
 import { ArrowUpRight, Blocks, Check, ChevronDown, DiscordMark, GitHubMark, Headphones, Home, Languages, Notebook, Palette, QQMark } from './Icons';
 import { BrandIcon } from './Art';
 import { organization } from './content';
@@ -8,7 +9,7 @@ import { updatePageHead } from './metadata';
 
 function Brand() {
   const { t, href } = useLocale();
-  return <Link to={href('/')} className="brand" aria-label={t('LitoMore Live home')}><BrandIcon/><span>LitoMore<span className="brand-live">.live</span></span></Link>;
+  return <Link to={href('/')} className="brand" aria-label={t('LitoMore Live home')}><BrandIcon/><Wordmark text="LitoMore.live" shadow="#ff5bbd"/></Link>;
 }
 function LanguagePicker({ page }: { page: string }) {
   const { locale, t } = useLocale();

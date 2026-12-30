@@ -12,7 +12,7 @@ The home page takes its layout from a streamer's desktop. The introduction sits 
 | Mint | `#b6eddb` | Voice panel, audio player, and character backdrop |
 | Pink | `#ffb9d4` | Character name tag and pixel hearts |
 
-Use the locally bundled Cherry Bomb One for the wordmark, home page title, and lettering in the camera illustration. Set interface labels, article headings, and body copy in the system sans serif. Use tabular numerals for dates and sample lengths, and monospace for code and chat commands. Component styles and responsive breakpoints live in [src/styles.css](src/styles.css).
+Use the [inline SVG lettering](src/Wordmark.tsx) for the wordmark, home page title, and camera illustration. The fixed outlines use [Jersey 10 Regular](https://fontsource.org/fonts/jersey-10) with one extra pixel of spacing on its 10-pixel grid. CSS adds an 8° slant. The wordmark renders with the HTML without a font download. Keep the page title available as text for screen readers. Set interface labels, article headings, and body copy in the system sans serif. Use tabular numerals for dates and sample lengths, and monospace for code and chat commands. Component styles and responsive breakpoints live in [src/styles.css](src/styles.css).
 
 ## Language
 

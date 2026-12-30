@@ -1,4 +1,5 @@
 import { Camera } from './Icons';
+import { Wordmark } from './Wordmark';
 
 export function PixelHeart({ className = '' }: { className?: string }) {
   return <svg className={className} viewBox="0 0 16 14" shapeRendering="crispEdges" aria-hidden="true">
@@ -27,7 +28,7 @@ export function BrandIcon() {
 export function HeroArt() {
   return <div className="hero-art" aria-hidden="true">
     <div className="cam-window">
-      <div className="cam-bar"><span><Camera/> streamer.cam</span><i>− &nbsp; □ &nbsp; ×</i></div>
+      <div className="cam-bar"><span><Camera/><Wordmark text="streamer.cam"/></span><i>− &nbsp; □ &nbsp; ×</i></div>
       <div className="cam-screen">
         <div className="checker corner-one"/><div className="checker corner-two"/>
         <PixelStar className="window-star"/><PixelStar className="window-star small"/>
@@ -36,6 +37,6 @@ export function HeroArt() {
     </div>
     <div className="heart-bubble"><PixelHeart/></div>
     <PixelStar className="orbit-star"/><PixelStar className="orbit-star tiny"/>
-    <div className="artist-sticker">LitoMore<span>✧</span></div>
+    <div className="artist-sticker"><Wordmark text="LitoMore"/><span>✧</span></div>
   </div>;
 }

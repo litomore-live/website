@@ -1,7 +1,6 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
-import '@fontsource/cherry-bomb-one/latin-400.css';
 import './styles.css';
 import { localeOf, localPath } from './locale';
 import { paths } from './content';

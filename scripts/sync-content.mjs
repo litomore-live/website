@@ -1,4 +1,5 @@
 // Import a distributable snapshot from read-only checkouts of the two content repositories.
+import { execFileSync } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +9,18 @@ const notesRoot = resolve(root, process.env.NOTES_DIR || '../litomore-live-notes
 const voicesRoot = resolve(root, process.env.VOICES_DIR || '../voices');
 const notesDir = join(notesRoot, 'notes');
 const entries = await readdir(notesDir, { recursive: true });
+// Read the history once. The stream date can differ from the publication date.
+const history = new Map();
+const log = execFileSync('git', ['log', '--format=%cI', '--name-only', '--', 'notes/**/*.md'],
+  { cwd: notesRoot, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+let timestamp;
+for (const line of log.split('\n')) {
+  if (!line) continue;
+  if (line.startsWith('notes/')) {
+    const previous = history.get(line);
+    history.set(line, { published: timestamp, modified: previous?.modified ?? timestamp });
+  } else timestamp = line;
+}
 const notes = [];
 for (const file of entries.sort().reverse()) {
   const match = /^(\d{4})\/(\1-\d{2}-\d{2})\.md$/.exec(file);
@@ -18,7 +31,7 @@ for (const file of entries.sort().reverse()) {
   // Drop legacy editorial metadata before the body is sent for localization.
   const body = content.replace(/^(?:[ \t]*\r?\n)*<!--[ \t]*website-title:[^\r\n]*?-->[ \t]*(?:\r?\n|$)/, '')
     .replace(/^(?:[ \t]*\r?\n)+/, '');
-  notes.push({ date, file: 'notes/' + file, body });
+  notes.push({ date, file: 'notes/' + file, ...history.get('notes/' + file), body });
 }
 
 const readJson = async name => JSON.parse(await readFile(join(voicesRoot, name), 'utf8'));

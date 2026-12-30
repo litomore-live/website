@@ -30,6 +30,8 @@ The home page, stream notes, and chat voices use the three 1200 × 630 PNGs in [
 
 Edit the [template and archived exports](https://github.com/litomore-live/assets/tree/main/covers/website) in the assets repository, then copy the new exports into this repository. The assets repository keeps separate prompts for the [website cards](https://github.com/litomore-live/assets/blob/main/prompts/website-opengraph.txt) and the [GitHub preview](https://github.com/litomore-live/assets/blob/main/prompts/website-github-social-preview.txt).
 
+During the build, [the card renderer](scripts/social-cards.mjs) draws each note's title, date and project icon alongside the existing character. It uses the bundled Cherry Bomb One, Inter and Noto Sans SC font packages. The generated files live in `dist/social/en/` and `dist/social/zh-CN/`.
+
 ## Layout and interaction
 
 - On wide screens, pair the introduction with the character window and the notes panel with the voice player. Let the hero fill the remaining height on desktop. Tighten vertical spacing in shorter windows and allow the page to scroll when content needs more room. On narrow screens, show the introduction first, followed by the character, notes, and voices.

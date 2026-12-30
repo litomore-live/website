@@ -1,16 +1,31 @@
-import { useLocale } from './locale';
+import { useLocale, translate, type Locale, type Message } from './locale';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, FlaskConical, Pause, Play, Search } from 'lucide-react';
 import { usePlayer } from './Audio';
-import { content, type Voice } from './content';
+import { content } from './content';
+import details from './data/voices.json';
+import greetings from './generated/greetings.json';
+
+const qualities: Record<string, Message> = {
+  standard: 'Standard', enhanced: 'Enhanced', premium: 'Premium', neural: 'Neural',
+};
+function catalog(locale: Locale) {
+  return details.map((voice, i) => ({
+    ...voice, ...content[locale].voices[i], greetingEn: greetings[i],
+    region: translate(locale, voice.locale === 'zh_TW' ? 'Taiwan' : voice.locale === 'zh_HK' ? 'Hong Kong' : 'Mainland China'),
+    quality: qualities[voice.quality] ? translate(locale, qualities[voice.quality]) : voice.quality,
+  }));
+}
+const catalogs = { en: catalog('en'), 'zh-CN': catalog('zh-CN') };
+type Voice = typeof catalogs.en[number];
 
 const dimensions = { dialect: 'Dialect', series: 'Source', region: 'Region', quality: 'Quality' } as const;
 type Dimension = keyof typeof dimensions;
 const keys = Object.keys(dimensions) as Dimension[];
 const all = { dialect: '', series: '', region: '', quality: '' };
 const filterOptions = {
-  en: getFilterOptions(content.en.voices),
-  'zh-CN': getFilterOptions(content['zh-CN'].voices),
+  en: getFilterOptions(catalogs.en),
+  'zh-CN': getFilterOptions(catalogs['zh-CN']),
 };
 
 function getFilterOptions(voices: Voice[]) {
@@ -51,7 +66,7 @@ function VoiceCard({ voice, player }: { voice: Voice; player: ReturnType<typeof 
 
 export function VoicesPage() {
   const { locale, t, zh } = useLocale();
-  const { voices } = content[locale];
+  const voices = catalogs[locale];
   const options = filterOptions[locale];
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState(all);

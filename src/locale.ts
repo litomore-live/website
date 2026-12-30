@@ -19,6 +19,13 @@ export const localPath = (path: string, locale: Locale) => languages[locale].pre
 export const notesFeedPath = (locale: Locale) => localPath('/notes/', locale) + 'feed.xml';
 
 const chinese = {
+  'LitoMore Live — Open Source Development on Bilibili': 'LitoMore Live · B 站开源开发直播与技术笔记',
+  'Open Source Development Notes': '开源开发直播笔记',
+  'Bilibili Chat Voice Samples & TTS': 'B 站弹幕语音试听与切换',
+  'Browse by project': '按项目浏览', 'Project website': '项目网站', 'Source code': '源代码',
+  'Related notes': '相关阅读', 'Previous note': '上一篇', 'Next note': '下一篇',
+  'Link to this section': '链接到本节',
+  'Stream notes for {project}': '{project} 开发笔记',
   'Choose language': '选择语言', 'Home': '首页', 'Notes': '笔记', 'Voices': '弹幕语音', 'Stream notes': '直播笔记', 'Chat voices': '弹幕语音',
   'LitoMore Live home': 'LitoMore Live 首页', 'Main navigation': '主导航', 'QQ group': 'QQ 群', 'Pixel art': '美术素材库',
   'Styled with': '界面采用',

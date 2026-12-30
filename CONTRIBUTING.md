@@ -4,7 +4,7 @@
 
 Use Node.js 24 or later. Run `npm ci` to install dependencies and `npm run dev` to start Vite. The checked-in content snapshot lets you work on the site with just this repository.
 
-Run `npm run build` to check TypeScript and generate `dist/`. The home page, notes archive, individual notes, and voice picker each have their own HTML file. Serve `dist/` at the domain root. Use `npm run preview` to inspect the build with Vite or `npm run preview:pages` to run it locally with Cloudflare Pages. Wrangler reads the output directory from [wrangler.jsonc](wrangler.jsonc).
+Run `npm test` for the content and rendering tests. Run `npm run build` to check TypeScript, generate `dist/` and validate the static pages. The home page, notes archive, project pages, individual notes and voice picker each have their own HTML file. Serve `dist/` at the domain root. Use `npm run preview` to inspect the build with Vite or `npm run preview:pages` to run it locally with Cloudflare Pages. Wrangler reads the output directory from [wrangler.jsonc](wrangler.jsonc).
 
 ## Change content or design
 

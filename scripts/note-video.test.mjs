@@ -7,14 +7,17 @@ after(() => server.close());
 const { render } = await server.ssrLoadModule('/src/render.tsx');
 const { content } = await server.ssrLoadModule('/src/content.ts');
 
+const { noteBodies } = await server.ssrLoadModule('/src/Note.tsx');
+
 async function article(body, locale = 'en') {
   const note = content[locale].notes[0];
-  const original = note.body;
+  const key = './generated/' + note.date + '.' + locale + '.note.json';
+  const original = noteBodies[key];
   try {
-    note.body = body;
+    noteBodies[key] = async () => ({ body, sections: {} });
     return await render(note.url);
   } finally {
-    note.body = original;
+    noteBodies[key] = original;
   }
 }
 

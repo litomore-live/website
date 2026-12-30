@@ -4,7 +4,7 @@
 
 The repository includes the notes, voice catalog, and audio samples needed to build the site. LitoMore writes the stream notes in [litomore-live/notes](https://github.com/litomore-live/notes). The voice catalog, chat command names, exclusions, audio samples, and text-to-speech implementation live in [litomore-live/voices](https://github.com/litomore-live/voices).
 
-Update the two local checkouts to the revisions you want to publish. The sync script reads `../litomore-live-notes` and `../voices` by default. Run the sync command from the website repository. Then follow the [local agent instructions](AGENTS.md#local-updates) to prepare, translate, validate, and build the snapshot.
+Update the two local checkouts to the revisions you want to publish. Use a full Git checkout of the notes repository. The first and latest commits touching each Markdown file supply its publication and modification times. These can differ from the stream date. The sync script reads `../litomore-live-notes` and `../voices` by default. Run the sync command from the website repository. Then follow the [local agent instructions](AGENTS.md#local-updates) to prepare, translate, validate, and build the snapshot.
 
 ```sh
 npm run sync:content
@@ -18,7 +18,24 @@ NOTES_DIR=/path/to/notes VOICES_DIR=/path/to/voices npm run sync:content
 
 Review the changes under `src/data/` and `public/audio/`. The site serves the audio files directly. Voice cards use the selected language. Each chat command uses the upstream `displayName` so viewers can paste it into chat exactly as shown.
 
-Notes appear newest first. The agent derives both titles and summaries from the full article body and translates the Markdown into Simplified Chinese. Import discards the legacy title comment under the date heading. Localized content lives in `src/data/localization.json`. Each entry records the hash of its source text so unrelated changes preserve manual edits. English pages use the original URLs and Chinese pages use `/zh/`.
+## Incremental translation and classification
+
+The update job runs the [request planner](scripts/localize-content.mjs) before deciding whether to call DeepSeek. An empty request skips the agent. Applying that empty result still removes retired content and updates the order of translated paragraphs.
+
+- New notes request translations, bilingual titles, summaries and keywords, project IDs and one permanent English slug. The importer excludes the date heading and legacy title comment. The agent instructions and response fields are in [AGENTS.md](AGENTS.md).
+- Edits use hashes of top-level Markdown blocks. Unchanged blocks, including moved paragraphs, keep their Chinese translations. Lists, tables and fenced code blocks each stay together. The agent gets the new blocks, section headings, removed translations and existing metadata. It returns translations for the requested indexes and only the metadata that needs changing. Missing fields can be backfilled independently.
+- Edit published copy in `src/data/localization.json`. Keep the hashes, slug and Markdown block order intact. Apply validates the source hash, field list and assembled Markdown before replacing the cache. A failed update leaves the published cache unchanged.
+- Voice names and greetings have independent hashes. Audio-only changes do not trigger translation.
+
+## Search and links
+
+English notes use `/notes/YYYY-MM-DD-slug/`. Chinese notes use the same path under `/zh`. The build creates Cloudflare Pages 301 rules for old date URLs, keeps RSS GUIDs stable and uses canonical links in the feeds and sitemap. Section links share English anchors across languages.
+
+Edit [the project registry](src/projects.json) to add a project with its repository, optional website and bilingual description. Assign IDs in the note's `projects` array for older posts. The agent uses this registry for new work. Two matching notes qualify a project for a page. Related notes rank by shared projects and keywords, with newer notes first on ties.
+
+Builds work offline after dependency installation. They generate per-language article chunks under ignored `src/generated/`, static HTML, 1200 × 630 share images and search metadata. Restart the dev server after a snapshot edit. `npm test` exercises the incremental planner and renderer. `npm run build` checks the final HTML, redirects, sitemap, feeds and cards. Use `npm run preview:pages` to test Cloudflare redirects.
+
+After deploying the new paths, check the live redirects and submit [the sitemap](https://litomore.live/sitemap.xml) in the verified properties in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters/). Monitor indexing and compare impressions and clicks by language and project.
 
 
 ## Trigger an update from another repository
@@ -27,7 +44,7 @@ The website accepts `workflow_dispatch` on its default branch. Each run fetches 
 
 ### Configure DeepSeek translation
 
-The Update workflow calls the [Localize stream content GitHub Agentic Workflow](.github/workflows/localize.md) when there is new or changed text to translate. It uses DeepSeek to generate bilingual note titles and summaries, Simplified Chinese note bodies and voice labels, and English translations of sample greetings. Fixed interface text lives in [`src/locale.ts`](src/locale.ts).
+The Update workflow calls the [Localize stream content GitHub Agentic Workflow](.github/workflows/localize.md) when there is new or changed text to translate. It handles translation and search metadata together in one agent run per pending batch. Fixed interface text lives in [`src/locale.ts`](src/locale.ts).
 
 Set the website repository’s Actions secret `DEEPSEEK_API_KEY` to a DeepSeek API key. The workflow runs the Codex engine against DeepSeek’s OpenAI-compatible endpoint at `https://api.deepseek.com` using the `deepseek-flash` model. Both GitHub and local agents use the editorial rules in [AGENTS.md](AGENTS.md). After changing the workflow Markdown, run `gh aw compile localize` and include its generated lockfile. Failed translations or builds stop publication. Dispatch Update again to retry against the latest source revisions.
 

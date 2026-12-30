@@ -1,0 +1,43 @@
+{
+  "simple-icons": {
+    "name": "Simple Icons",
+    "repo": "simple-icons/simple-icons",
+    "site": "https://simpleicons.org/",
+    "en": "How brand icons go from a submitted SVG to a reviewed icon, a font and a CDN release.",
+    "zh": "从提交 SVG 到图标审查、字体生成和 CDN 发布，记录品牌图标的制作与分发。"
+  },
+  "singlepath": {
+    "name": "Singlepath",
+    "repo": "LitoMore/singlepath",
+    "site": "https://litomore.github.io/singlepath/",
+    "en": "Experiments with converting multicolor SVG icons into one monochrome path using cutouts, gaps and region editing.",
+    "zh": "探索如何通过镂空、留缝和区域编辑，把多色 SVG 图标转换为单条单色路径。"
+  },
+  "blivechat-say": {
+    "name": "blivechat-say",
+    "repo": "litomore-live/blivechat-say",
+    "site": "https://litomore-live.github.io/blivechat-say/",
+    "en": "Building a Bilibili chat reader with per-viewer voices, speech services and a local control panel.",
+    "zh": "开发 B 站弹幕朗读器，为每位观众设置声音，接入语音服务并搭建本地控制台。"
+  },
+  "agent-discord-presence": {
+    "name": "Agent Discord Presence",
+    "repo": "LitoMore/agent-discord-presence",
+    "en": "Sharing coding activity on Discord, from session controls and agent integrations to custom desktop skins.",
+    "zh": "在 Discord 分享编程动态，记录会话控制、编程助手接入与桌面皮肤的开发进展。"
+  },
+  "shields": {
+    "name": "Shields.io",
+    "repo": "badges/shields",
+    "site": "https://shields.io/",
+    "en": "Behind the badges on GitHub READMEs, including layout, traffic metrics and pull request automation.",
+    "zh": "记录 GitHub README 徽章背后的布局、流量统计和拉取请求自动化工作。"
+  },
+  "website": {
+    "name": "LitoMore Live",
+    "repo": "litomore-live/website",
+    "site": "https://litomore.live/",
+    "en": "How I build this bilingual site, from static rendering and automatic translation to RSS and voice previews.",
+    "zh": "我如何搭建这个双语网站，从静态预渲染和自动翻译到 RSS 订阅与弹幕语音试听。"
+  }
+}

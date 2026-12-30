@@ -1,15 +1,16 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { notesFeedPath, useLocale } from './locale';
 import { CalendarDays, ChevronRight, Rss } from 'lucide-react';
-import { content } from './content';
+import { NotFound } from './App';
+import { content, projectFor, type Note } from './content';
 
-export function NoteRows({ latest = false }: { latest?: boolean }) {
+export function NoteRows({ latest = false, items }: { latest?: boolean; items?: Note[] }) {
   const { locale, t } = useLocale();
   const { notes } = content[locale];
-  return <ol className="note-rows">{(latest ? notes.slice(0, 3) : notes).map((note, index) =>
+  return <ol className="note-rows">{(latest ? notes.slice(0, 3) : items ?? notes).map((note, index) =>
     <li key={note.date}><Link to={note.url}>
       <div><div className="note-date"><CalendarDays size={13}/><time dateTime={note.date}>{note.date.replaceAll('-', '.')}</time>
-        {index === 0 && <span className="latest">{t('Latest')}</span>}</div><strong>{note.title}</strong>{!latest && <p className="note-summary">{note.summary}</p>}</div>
+        {!items && index === 0 && <span className="latest">{t('Latest')}</span>}</div><strong>{note.title}</strong>{!latest && <p className="note-summary">{note.summary}</p>}</div>
       <ChevronRight size={18}/></Link></li>)}</ol>;
 }
 
@@ -18,5 +19,38 @@ export function NotesPage() {
   return <main id="main" tabIndex={-1} className="inner-page wrap"><div className="page-intro">
     <h1>{t('Stream notes')}</h1><p>{t('Browse by date to find the projects, tools, and links from each stream.')}</p>
     <a className="feed-link" href={notesFeedPath(locale)} type="application/rss+xml"><Rss size={16} aria-hidden="true"/> {t('Subscribe via RSS')}</a>
-  </div><div className="archive-panel"><NoteRows/></div></main>;
+  </div>
+    <ProjectLinks/>
+    <div className="archive-panel"><NoteRows/></div></main>;
+}
+
+export function ProjectLinks({ note }: { note?: Note }) {
+  const { t, locale } = useLocale();
+  const projects = content[locale].projects.filter(project => !note || note.projects.includes(project.id));
+  if (!projects.length) return null;
+  return <nav className="project-links" aria-label={t('Browse by project')}>
+    {!note && <h2>{t('Browse by project')}</h2>}
+    {projects.map(project => <Link key={project.id} to={project.url}>
+      {project.name} <span>{project.notes.length}</span>
+    </Link>)}
+  </nav>;
+}
+
+export function ProjectPage() {
+  const { t, href } = useLocale();
+  const project = projectFor(href(useLocation().pathname));
+  if (!project) return <NotFound/>;
+  return <main id="main" tabIndex={-1} className="inner-page wrap">
+    <div className="page-intro">
+      <Link className="back" to={href('/notes/')}>← {t('All stream notes')}</Link>
+      <h1>{t('Stream notes for {project}').replace('{project}', project.name)}</h1>
+      <p>{project.description}</p>
+      <div className="project-resources">
+        {project.site && <a className="feed-link" href={project.site}>{t('Project website')} ↗</a>}
+        <a className="feed-link" href={'https://github.com/' + project.repo}>{t('Source code')} ↗</a>
+        {project.id === 'blivechat-say' && <Link className="feed-link" to={href('/voices/')}>{t('Chat voices')} →</Link>}
+      </div>
+    </div>
+    <div className="archive-panel"><NoteRows items={project.notes}/></div>
+  </main>;
 }

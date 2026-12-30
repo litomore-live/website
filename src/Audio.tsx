@@ -1,7 +1,7 @@
 import { useLocale } from './locale';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Play, Square } from 'lucide-react';
-import { content, type Voice } from './content';
+import { content, type Sample } from './content';
 
 export function usePlayer() {
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -17,7 +17,7 @@ export function usePlayer() {
     setPlaying('');
   }
   useEffect(() => () => { audio.current?.pause(); }, []);
-  async function toggle(voice: Voice) {
+  async function toggle(voice: Sample) {
     const current = audio.current;
     stop();
     setFailed('');

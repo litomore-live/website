@@ -2,59 +2,290 @@
   "notes": {
     "2026-12-30": {
       "sourceHash": "f3b894e9fd85bd0d7be42223f4b95fb14802ef7069278e29fa5e4ece677b4684",
-      "titleEn": "Building a browser font generator for Simple Icons Font with cell-width metadata",
-      "titleZh": "为 Simple Icons Font 制作带单元格宽度元数据的浏览器字体生成器",
-      "summaryEn": "I built an experimental browser font generator that aligns Simple Icons Font with text, previews icons between `H` and `xg`, and exports separate or combined fonts. I tested Regular, Fit, and Code widths for Go, tried a seven-cell cap for AMG, and added experimental `SIFM` metadata so apps can look up icons by slug and determine how many cells to reserve.",
-      "summaryZh": "我制作了一个实验性的浏览器字体生成器，可让 Simple Icons Font 与文本对齐、在 `H` 和 `xg` 之间预览图标，并导出独立字体或合并字体。我测试了 Go 在 Regular、Fit 和 Code 下的宽度，试了 AMG 的七单元格上限，还加入了实验性的 `SIFM` 元数据，让应用能按 slug 查找图标并算出需要预留多少个单元格。",
-      "bodyZh": "上周我[让 Kitty 中的 Go 标志占了五个单元格](2026-12-23.md)。现在，我可以把[这个示例的链接](https://simpleicons.org/font?style=code&maxCells=7&slug=go)发给终端开发者，他们就能在浏览器里构建字体。他们的应用可以在下载的文件中查找 `go`，并算出需要预留多少个单元格。\n\n## 构建贴合我文字的 Simple Icons 字体\n\n我希望 [Simple Icons Font](https://github.com/simple-icons/simple-icons-font) 中的图标能与 Fira Code 对齐。图标字体原本有自己固定的度量值，因此我制作了一个[实验性的字体生成器](https://simpleicons.org/font)，可以在 `H` 和 `xg` 之间放入图标，查看基线的位置，并调整图标的大小和位置。\n\n在[第一版原型](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-30/fira-code-prototype.webp)中，我用 Fira Code 作为示例，并给 GitHub 图标分配了一个 ASCII 字符的宽度。这留给图标的空间很小。于是我把默认字体改成了系统等宽字体，并让 Regular 占两个单元格，也就是一个全角 CJK 字符通常占用的宽度。\n\n![Fira Code 原型的矢量重建图。一个蓝色的 GitHub 图标位于 H 和 xg 之间，占一个单元格，并带有大写字母高度、x 高度和基线的参考线。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-30/fira-code-prototype.svg)\n\n[生成器](https://github.com/simple-icons/simpleicons.org/commit/7d42b210910819a07322ef119bc12695d00c5cde)会估算系统字体的度量值。打开字体文件则能得到准确数值。在支持 **System fonts** 的浏览器中，我可以直接选择已安装的字体。\n\n这两种下载方式我都用 Fira Code 试过了。一种生成的是独立的图标字体，另一种则把文字和图标放进同一个文件。如果两种字体有共用的码位，页面会列出受影响的图标，并建议一个空闲的 Unicode 范围。文件只留在我的电脑上。\n\n### 下一个字母落在哪里？\n\n我把同一个 Go 字符三次放在 `A` 和 `B` 之间。沿着绿线就能看到 `B` 从哪里开始。在这个半 em 网格上，**Regular** 给 Go 分配两个单元格。[**Fit**](https://simpleicons.org/font?style=fit&slug=go) 让标志保持比例并占满高度，算下来约为 5.35 个单元格。[**Code**](https://github.com/simple-icons/simple-icons-font/pull/250) 则把这个宽度取整为五。\n\n![同一网格上的三行 A、Go 和 B。在 Regular 中，B 从 Go 起点后两个单元格处开始；在 Fit 中约在 5.35 个单元格后；在 Code 中则在五个单元格后。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-30/go-widths.svg)\n\n这些是字体中记录的宽度。终端仍然需要预留这些空间。在我的 [Font-Aware 原型](https://github.com/LitoMore/terminal-font-aware-cell-widths) 中，Kitty 会按自己的网格测量字形。在 [Font-Provided 演示](https://github.com/LitoMore/terminal-font-provided-cell-widths) 中，应用会从 Code 读取建议宽度，在自己的布局里按五个单元格计数，再用 `w=5` 向 Kitty 请求五个单元格。\n\n### 尝试七单元格上限\n\n对于单行显示，[OSC 66](https://sw.kovidgoyal.net/kitty/text-sizing-protocol/#the-escape-code) 允许应用为每个字符请求最多七个单元格。我以前构建字体时会设置 `SI_FONT_CODE_MAX_CELLS=7`。现在，我可以在下载前，在[不设上限的 AMG](https://simpleicons.org/font?style=code&slug=amg) 和[上限为七的 AMG](https://simpleicons.org/font?style=code&maxCells=7&slug=amg) 之间切换。\n\n![在相同字号下，AMG 字标在 Simple Icons Code 中横跨 20 个单元格。设置七单元格上限后，整个字标会按比例缩小，以适配前七个单元格。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-30/amg-limit.svg)\n\nAMG 从 20 个单元格缩小到七个。Go 仍然占五个单元格。试着在 **Max cells per icon** 下输入 `3`，再切换回 Go。现在它也会缩小。清空输入框即可取消上限。\n\n### 应用怎么知道 Go 需要五个单元格？\n\n我最初的演示假设一个单元格是半个 em。把单元格宽度改成可调之后，应用要怎么知道我选的是多少？而且，如果我把图标移到另一个 Unicode 范围，它一开始又该怎么找到 Go？\n\n我加入了 [Simple Icons Font 元数据（`SIFM`）](https://github.com/LitoMore/terminal-font-provided-cell-widths/blob/f54af3a6825f16e574e6a09f087fde249ef96454/docs/SIFM.md)，这是字体的 OpenType `meta` 表中的一条实验性 JSON 记录。[生成器会把它写入每个导出文件](https://github.com/simple-icons/simpleicons.org/commit/cdb26ceee79304003c41467bdf150b98de4dbe14)。`icons` 映射会把每个 slug 与该文件中的码位对应起来。我把图标与 Fira Code 合并，并保留 Fira Code 原有的字符时，有 12 个图标被排除在映射之外，最终剩下 3,468 个。\n\n在我的两个 Code 导出文件中，`SIFM.icons.go` 都给出了 `U+EE86`。应用会在 `cmap` 中找到该字形，从 `hmtx` 读取它的步进宽度，再除以 `SIFM.cellWidth`。合并字体后这些数值发生了变化，但 Go 仍然占五个单元格。\n\n| Code 导出 | Go 步进宽度（字体单位） | 单个单元格（字体单位） | 单元格数 |\n| --- | ---: | ---: | ---: |\n| 仅图标 | 3,000 | 600 | 5 |\n| 与 Fira Code 合并 | 4,875 | 975 | 5 |\n\n[Font-Provided 演示](https://github.com/LitoMore/terminal-font-provided-cell-widths/tree/f54af3a6825f16e574e6a09f087fde249ef96454#look-up-an-icon-by-slug)无需打开 Kitty，就能在其随附的 Code 7 字体中查询任意 slug。下面是我在项目根目录下查询 GitHub 和 Go 得到的结果。\n\n```sh\nuv run --locked python demo/osc66.py --lookup github\n# github U+EE68 w=2\nuv run --locked python demo/osc66.py --lookup go\n# go U+EE86 w=5\n```\n"
+      "titleEn": "A browser generator for Simple Icons Font",
+      "titleZh": "在浏览器里生成 Simple Icons 字体",
+      "summaryEn": "I built a browser tool to preview and export Simple Icons fonts. Experimental SIFM metadata tells apps how many terminal cells each icon needs.",
+      "summaryZh": "我做了一个浏览器工具，用来预览和导出 Simple Icons 字体。应用可以读取实验性的 SIFM 元数据，算出每个图标需要预留多少个终端单元格。",
+      "keywordsEn": [
+        "Simple Icons Font",
+        "cell widths",
+        "font generator",
+        "SIFM"
+      ],
+      "keywordsZh": [
+        "Simple Icons Font",
+        "单元格宽度",
+        "字体生成器",
+        "SIFM"
+      ],
+      "projects": [
+        "simple-icons"
+      ],
+      "slug": "simple-icons-font-generator",
+      "bodyZh": "上周我[让 Kitty 中的 Go 标志占了五个单元格](2026-12-23.md)。现在，我可以把[这个示例的链接](https://simpleicons.org/font?style=code&maxCells=7&slug=go)发给终端开发者，他们就能在浏览器里构建字体。他们的应用可以在下载的文件中查找 `go`，并算出需要预留多少个单元格。\n\n## 构建贴合我文字的 Simple Icons 字体\n\n我希望 [Simple Icons Font](https://github.com/simple-icons/simple-icons-font) 中的图标能与 Fira Code 对齐。图标字体原本有自己固定的度量值，因此我制作了一个[实验性的字体生成器](https://simpleicons.org/font)，可以在 `H` 和 `xg` 之间放入图标，查看基线的位置，并调整图标的大小和位置。\n\n在[第一版原型](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-30/fira-code-prototype.webp)中，我用 Fira Code 作为示例，并给 GitHub 图标分配了一个 ASCII 字符的宽度。这留给图标的空间很小。于是我把默认字体改成了系统等宽字体，并让 Regular 占两个单元格，也就是一个全角 CJK 字符通常占用的宽度。\n\n![Fira Code 原型的矢量重建图。一个蓝色的 GitHub 图标位于 H 和 xg 之间，占一个单元格，并带有大写字母高度、x 高度和基线的参考线。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-30/fira-code-prototype.svg)\n\n[生成器](https://github.com/simple-icons/simpleicons.org/commit/7d42b210910819a07322ef119bc12695d00c5cde)会估算系统字体的度量值。打开字体文件则能得到准确数值。在支持 **System fonts** 的浏览器中，我可以直接选择已安装的字体。\n\n这两种下载方式我都用 Fira Code 试过了。一种生成的是独立的图标字体，另一种则把文字和图标放进同一个文件。如果两种字体有共用的码位，页面会列出受影响的图标，并建议一个空闲的 Unicode 范围。文件只留在我的电脑上。\n\n### 下一个字母落在哪里？\n\n我把同一个 Go 字符三次放在 `A` 和 `B` 之间。沿着绿线就能看到 `B` 从哪里开始。在这个半 em 网格上，**Regular** 给 Go 分配两个单元格。[**Fit**](https://simpleicons.org/font?style=fit&slug=go) 让标志保持比例并占满高度，算下来约为 5.35 个单元格。[**Code**](https://github.com/simple-icons/simple-icons-font/pull/250) 则把这个宽度取整为五。\n\n![同一网格上的三行 A、Go 和 B。在 Regular 中，B 从 Go 起点后两个单元格处开始；在 Fit 中约在 5.35 个单元格后；在 Code 中则在五个单元格后。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-30/go-widths.svg)\n\n这些是字体中记录的宽度。终端仍然需要预留这些空间。在我的 [Font-Aware 原型](https://github.com/LitoMore/terminal-font-aware-cell-widths) 中，Kitty 会按自己的网格测量字形。在 [Font-Provided 演示](https://github.com/LitoMore/terminal-font-provided-cell-widths) 中，应用会从 Code 读取建议宽度，在自己的布局里按五个单元格计数，再用 `w=5` 向 Kitty 请求五个单元格。\n\n### 尝试七单元格上限\n\n对于单行显示，[OSC 66](https://sw.kovidgoyal.net/kitty/text-sizing-protocol/#the-escape-code) 允许应用为每个字符请求最多七个单元格。我以前构建字体时会设置 `SI_FONT_CODE_MAX_CELLS=7`。现在，我可以在下载前，在[不设上限的 AMG](https://simpleicons.org/font?style=code&slug=amg) 和[上限为七的 AMG](https://simpleicons.org/font?style=code&maxCells=7&slug=amg) 之间切换。\n\n![在相同字号下，AMG 字标在 Simple Icons Code 中横跨 20 个单元格。设置七单元格上限后，整个字标会按比例缩小，以适配前七个单元格。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-30/amg-limit.svg)\n\nAMG 从 20 个单元格缩小到七个。Go 仍然占五个单元格。试着在 **Max cells per icon** 下输入 `3`，再切换回 Go。现在它也会缩小。清空输入框即可取消上限。\n\n### 应用怎么知道 Go 需要五个单元格？\n\n我最初的演示假设一个单元格是半个 em。把单元格宽度改成可调之后，应用要怎么知道我选的是多少？而且，如果我把图标移到另一个 Unicode 范围，它一开始又该怎么找到 Go？\n\n我加入了 [Simple Icons Font 元数据（`SIFM`）](https://github.com/LitoMore/terminal-font-provided-cell-widths/blob/f54af3a6825f16e574e6a09f087fde249ef96454/docs/SIFM.md)，这是字体的 OpenType `meta` 表中的一条实验性 JSON 记录。[生成器会把它写入每个导出文件](https://github.com/simple-icons/simpleicons.org/commit/cdb26ceee79304003c41467bdf150b98de4dbe14)。`icons` 映射会把每个 slug 与该文件中的码位对应起来。我把图标与 Fira Code 合并，并保留 Fira Code 原有的字符时，有 12 个图标被排除在映射之外，最终剩下 3,468 个。\n\n在我的两个 Code 导出文件中，`SIFM.icons.go` 都给出了 `U+EE86`。应用会在 `cmap` 中找到该字形，从 `hmtx` 读取它的步进宽度，再除以 `SIFM.cellWidth`。合并字体后这些数值发生了变化，但 Go 仍然占五个单元格。\n\n| Code 导出 | Go 步进宽度（字体单位） | 单个单元格（字体单位） | 单元格数 |\n| --- | ---: | ---: | ---: |\n| 仅图标 | 3,000 | 600 | 5 |\n| 与 Fira Code 合并 | 4,875 | 975 | 5 |\n\n[Font-Provided 演示](https://github.com/LitoMore/terminal-font-provided-cell-widths/tree/f54af3a6825f16e574e6a09f087fde249ef96454#look-up-an-icon-by-slug)无需打开 Kitty，就能在其随附的 Code 7 字体中查询任意 slug。下面是我在项目根目录下查询 GitHub 和 Go 得到的结果。\n\n```sh\nuv run --locked python demo/osc66.py --lookup github\n# github U+EE68 w=2\nuv run --locked python demo/osc66.py --lookup go\n# go U+EE86 w=5\n```\n",
+      "blockHashes": [
+        "b87b363ed5f71f13bbacb11abc97af48e8b25c273233a2a8cecbba2eacdf882b",
+        "402b1ee546718d725e260a7ded7a75a04057ddb3dc08feb82f6cf136900c1295",
+        "9210622c74bdedfbb1089ee6277fcfdb306e77ed79712b83b1b38e60b3941bde",
+        "73bae0313411fa8dfa3b63d8cc589b492dac7e4dd0ac78d34da53171ff28984c",
+        "fe137e0e602315f64bd3384c2df1fc94dd1bbb09872f154244f33a6d0ec4e531",
+        "1f0d9a61f84bc418d616dec13606cc6276ad12db3f3688baa589e7e33d1b1dbd",
+        "9d8935f32a778caa7c46404629016ce4191b63ccd21d494891e08eb29f33154e",
+        "4cf1c1841a4b17a77798cf149b642e965cde3a12e9e165ce9bc454915b75b2c5",
+        "f7c7c5e2aede27ab905aa28e504d22ad6f4dab6bfefa68531fbd7f9d85db5e00",
+        "06f44e65a988b2b6b4291984beebac04afebcabbdd3f3de9600e5e4da747f019",
+        "170ceb855417edd9c1babe166e9374fa6729319845d0e0fe7d4dc1a6e39cff53",
+        "6b84cb1c9f59fcb893a9d57cd5379a57b82f0b0ceb88aa33d8d0f09d3f642d52",
+        "f4f60ed08dd15016c66d5122bd004734bc67a696dc2c62623b5e4c0c507b6ca8",
+        "b030c76af5f3fb043b6bb8e4abe4361981134dbacb195be983434099e72d7017",
+        "fc9121e2f014ed1c86cc364f886b85a1479d1fc82801d133161fce43741d3a4d",
+        "8cee523a29c4fc56e69214f1143d7e7e54b0bcf8f3e49ca99e69400e421aee2a",
+        "33fb79f4364c96ffcebf6ca0bb82733bda5801f83b996c12da1ca18ec6d7d2e9",
+        "3f0e29073038a6633462635ccc4f439a65330fdd98beb4ed57bfe48866921206",
+        "9079bbb77b7b8b62c5ff2ca082d47766471b18a6b85a6c14240341681d31f172",
+        "f5cdc384bb78a43d2c10d883f942edd4ed6476b1f7f2af1fda8e0f0d214b3e34",
+        "65b0bd3297a5ba52a20c153f83f4f6924e6dfc308d511cb60460b76f5f80bff8",
+        "83a363b36f45f433b3b571d1c7d924f748d8ddac005235784405ab3c9a60137e"
+      ]
     },
     "2026-12-29": {
       "sourceHash": "90f4d17bdbf619e5b83beef85341fe4690ee61bdf5d365a2b4a15c14b94d1f44",
-      "titleEn": "Speech-service usage estimates, per-service chat voices and a browser console demo",
-      "titleZh": "语音服务用量估算、按服务开放选声与浏览器控制台演示",
-      "summaryEn": "I added eight speech providers to my Bilibili chat reader, compared the panel's estimates for a ten-character Chinese message, and added per-service `/voice` selection and Fish Audio custom voice controls. I also gave online services their own synthesis limits, added activity-log filtering and automatic proxy detection, and published an interactive browser demo; actual charges and remaining quota still need to be checked in each provider's dashboard.",
-      "summaryZh": "我为 Bilibili 弹幕朗读器加入了八家语音服务商，比较了面板对一条十个汉字消息的用量估算，并按服务分别开放了 `/voice` 选声，还加入了 Fish Audio 自定义语音控件。我还为各项在线服务设置了独立的合成时限，加入了活动日志筛选和自动代理检测，并发布了浏览器交互演示；实际扣费和剩余配额仍需到各服务商后台核实。",
-      "bodyZh": "我的 Bilibili 弹幕大多在二三十个字符以内。面对这么多短消息，我想知道一条十个字符的消息会消耗多少免费语音合成额度。\n\n## 比较用于短弹幕的语音服务\n\n我[为弹幕朗读器加入了八家服务商](https://github.com/litomore-live/blivechat-say/commit/a128e1ccafeb27706b5c2722b470b8b0ae34e6da)，并把它们与 Fish Audio、Edge TTS 和系统语音一起放进服务面板。我可以用 Google Cloud、Azure Speech、ElevenLabs、iFLYTEK、Volcengine、Tencent Cloud、Alibaba Cloud 和 MiniMax 试读同一句话。\n\n以 `欢迎来到今天的直播间`（“Welcome to today's stream”）为例，对于这十个汉字，面板估算 Azure Speech 为 20 个计费字符，Fish Audio 为 30 个 UTF-8 字节，ElevenLabs Flash v2.5 为 5 个计费点。右下角的估算按输入时的原始文本计算，尚未应用自定义读音或长度限制。我还需要到各服务商的后台核对实际扣费和剩余配额。\n\n*截图使用示例设置、语音 ID 和弹幕消息。*\n\n![服务面板按凭据要求对语音分组。当前选中 Azure Speech，它会将这条十个字符的问候语估算为 20 个字符。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-29/services.webp)\n\n### 在弹幕中选择语音\n\n我可以[分别为每项服务启用 `/voice`](https://github.com/litomore-live/blivechat-say/commit/7a613d0d6ffced99950988e73432ddd960c0478a)。系统语音和 Edge TTS 无需 API 密钥，默认仍允许在弹幕中选择语音。对于需要凭据的九项服务，我可以先在控制台里配置要提供的声音，再向弹幕开放选声。每个开关都会显示前缀和示例，因此我可以分享 `/voice fish:default` 或 `/voice azure:zh-CN-XiaoxiaoNeural` 这样的命令。\n\nFish Audio 现在使用与其他八家服务商相同的自定义语音控件。保存前，我可以试听 ID、为它命名，并复制对应的弹幕命令。在这里，我选中了以薄荷绿高亮显示的 **Late night**。同一句问候语现在计为 30 字节。\n\n![Fish Audio 的自定义语音列表显示了 Morning radio 和 Late night。选中的语音有薄荷绿背景和勾选标记，其 /voice 命令可直接复制。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-29/voices.webp)\n\n### 追查漏掉的播报\n\n语音合成超时即使设为 60 秒，也无法让消息在时限为 30 秒的队列中保留下来。现在每项在线服务都有自己的合成时限，当共用的队列时限更短时，控制台会向我发出警告。\n\n按 **System** 筛选[活动日志](https://github.com/litomore-live/blivechat-say/commit/aee76d54f8d96cce9be9ed36028f7118b9207944)，就能看到是哪项时限到期了。在这个例子里，Mika 的问候语在队列中等待 30 秒后超时。Pico 的消息触发了 Edge 自身的 15 秒合成时限。如果队列取消了正在进行的请求，我会看到该消息的一条失败记录。\n\n![活动日志中的两条示例失败记录。每行都在超时原因旁保留了观众、原始消息和房间号。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-29/failures.webp)\n\n### 同时运行控制台和直播插件\n\n插件和独立控制台会为 `fetch` 请求[自动读取代理设置](https://github.com/litomore-live/blivechat-say/commit/404112d4671db5a65dfc841020d6564c3d3352f3)。它们会先检查环境变量，再检查 macOS 的 HTTP 和 HTTPS 设置。localhost 连接保持直连。\n\n测试时，两个控制台之间出现了一处差异。独立预览提示缺少 Fish Audio 密钥，但直播插件却能看到它。这个密钥位于 PM2 的环境变量中。重启直播服务后，该设置仍然保留，更新后的面板也无需我再次输入就识别了它。\n\n### 在浏览器中试用控制台\n\n我还[发布了一个交互式演示](https://litomore-live.github.io/blivechat-say/)，其中包含示例观众、语音和活动日志。无需安装插件或输入任何 API 密钥，就可以分配语音、体验各项语音服务，并预览将要朗读的文本。所做的更改会保留在浏览器中，刷新页面后就会消失。\n"
+      "titleEn": "Comparing speech services for Bilibili chat",
+      "titleZh": "比较 B 站弹幕朗读服务的用量估算",
+      "summaryEn": "I compared usage estimates for eight speech services, added per-service voice selection and published a browser demo of the chat reader console.",
+      "summaryZh": "我接入了八家语音服务商，比较朗读十个汉字的用量估算，加入按服务切换音色的功能，并发布了弹幕朗读控制台的浏览器演示。",
+      "keywordsEn": [
+        "Bilibili",
+        "Fish Audio",
+        "chat TTS",
+        "speech usage"
+      ],
+      "keywordsZh": [
+        "Bilibili",
+        "Fish Audio",
+        "弹幕朗读",
+        "语音用量"
+      ],
+      "projects": [
+        "blivechat-say"
+      ],
+      "slug": "bilibili-speech-service-usage",
+      "bodyZh": "我的 Bilibili 弹幕大多在二三十个字符以内。面对这么多短消息，我想知道一条十个字符的消息会消耗多少免费语音合成额度。\n\n## 比较用于短弹幕的语音服务\n\n我[为弹幕朗读器加入了八家服务商](https://github.com/litomore-live/blivechat-say/commit/a128e1ccafeb27706b5c2722b470b8b0ae34e6da)，并把它们与 Fish Audio、Edge TTS 和系统语音一起放进服务面板。我可以用 Google Cloud、Azure Speech、ElevenLabs、iFLYTEK、Volcengine、Tencent Cloud、Alibaba Cloud 和 MiniMax 试读同一句话。\n\n以 `欢迎来到今天的直播间`（“Welcome to today's stream”）为例，对于这十个汉字，面板估算 Azure Speech 为 20 个计费字符，Fish Audio 为 30 个 UTF-8 字节，ElevenLabs Flash v2.5 为 5 个计费点。右下角的估算按输入时的原始文本计算，尚未应用自定义读音或长度限制。我还需要到各服务商的后台核对实际扣费和剩余配额。\n\n*截图使用示例设置、语音 ID 和弹幕消息。*\n\n![服务面板按凭据要求对语音分组。当前选中 Azure Speech，它会将这条十个字符的问候语估算为 20 个字符。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-29/services.webp)\n\n### 在弹幕中选择语音\n\n我可以[分别为每项服务启用 `/voice`](https://github.com/litomore-live/blivechat-say/commit/7a613d0d6ffced99950988e73432ddd960c0478a)。系统语音和 Edge TTS 无需 API 密钥，默认仍允许在弹幕中选择语音。对于需要凭据的九项服务，我可以先在控制台里配置要提供的声音，再向弹幕开放选声。每个开关都会显示前缀和示例，因此我可以分享 `/voice fish:default` 或 `/voice azure:zh-CN-XiaoxiaoNeural` 这样的命令。\n\nFish Audio 现在使用与其他八家服务商相同的自定义语音控件。保存前，我可以试听 ID、为它命名，并复制对应的弹幕命令。在这里，我选中了以薄荷绿高亮显示的 **Late night**。同一句问候语现在计为 30 字节。\n\n![Fish Audio 的自定义语音列表显示了 Morning radio 和 Late night。选中的语音有薄荷绿背景和勾选标记，其 /voice 命令可直接复制。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-29/voices.webp)\n\n### 追查漏掉的播报\n\n语音合成超时即使设为 60 秒，也无法让消息在时限为 30 秒的队列中保留下来。现在每项在线服务都有自己的合成时限，当共用的队列时限更短时，控制台会向我发出警告。\n\n按 **System** 筛选[活动日志](https://github.com/litomore-live/blivechat-say/commit/aee76d54f8d96cce9be9ed36028f7118b9207944)，就能看到是哪项时限到期了。在这个例子里，Mika 的问候语在队列中等待 30 秒后超时。Pico 的消息触发了 Edge 自身的 15 秒合成时限。如果队列取消了正在进行的请求，我会看到该消息的一条失败记录。\n\n![活动日志中的两条示例失败记录。每行都在超时原因旁保留了观众、原始消息和房间号。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-29/failures.webp)\n\n### 同时运行控制台和直播插件\n\n插件和独立控制台会为 `fetch` 请求[自动读取代理设置](https://github.com/litomore-live/blivechat-say/commit/404112d4671db5a65dfc841020d6564c3d3352f3)。它们会先检查环境变量，再检查 macOS 的 HTTP 和 HTTPS 设置。localhost 连接保持直连。\n\n测试时，两个控制台之间出现了一处差异。独立预览提示缺少 Fish Audio 密钥，但直播插件却能看到它。这个密钥位于 PM2 的环境变量中。重启直播服务后，该设置仍然保留，更新后的面板也无需我再次输入就识别了它。\n\n### 在浏览器中试用控制台\n\n我还[发布了一个交互式演示](https://litomore-live.github.io/blivechat-say/)，其中包含示例观众、语音和活动日志。无需安装插件或输入任何 API 密钥，就可以分配语音、体验各项语音服务，并预览将要朗读的文本。所做的更改会保留在浏览器中，刷新页面后就会消失。\n",
+      "blockHashes": [
+        "9e9656049ddf1f47af5ab8f152efcc879025bdfda18aeded9cddb5a1b749d8f4",
+        "454e4ffa80430d6952be1612c3fcb143edcb1a631fd2a9475ea81f5c4ee45c81",
+        "577d5e3eb440dc4690b81fd92fe37e6b6e739083731178d76a9b1ca059336f17",
+        "d3cbaa960681def016ea90797db3aece9f7213cc2089964344a042afce7f9a5e",
+        "253c70dd7814210bf301f91e02e0421c2e10a6a40d80aa6011d959cac28180b2",
+        "e01fb32f1bfffb09e9516fdc87928ffe1e7c7235cdb5080f1612a033538e7728",
+        "b1a722058dd7059a6c6a4db499abf7303309f42fa497210cb324df2416d829ba",
+        "9d51d817b3e3aae2643d414dec29d94410cd443806a201e8e53aa857a534d4fa",
+        "432bfbbbdcc87f74d25cd1f371effff80692821f85b2c256368a2fe297849b2e",
+        "2aa4ce460aec407807140082f55edd75ba218ca3eabf577171a02658c2437e53",
+        "51490e909b6f88c3af45bd813b662cb4946aa14bd4924b87394ca8459fff86db",
+        "67000c3cbd5c8bf406acd62c1af97fd10c376249bb07962308a3afd2964b18c7",
+        "1f892527390cc8883c2c8ce1b2ba8c27cc93c57962fb2caf52a7fe6040982b36",
+        "37168fd6f6a3f6eee46922c71fa7afaa595481a6393084abb3665e403b85aa69",
+        "dc6bf503915833da8b964f7ddac4eb57cefc1de193401667ef98c100e4f68352",
+        "9a483db6867d4d4014f755cd9696ab2ea46b361ea429a9369eeef3badca88072",
+        "fd8dbd1145cab04ab877e1e65c17fdfc78a2a1edc7cc5c3a723a866e52e53611",
+        "1b0e710d9f5c840b08635818a6603ecbe4351f44e45f149f8d5e148970070172",
+        "71d0a49e5538024ac8ff38b1a539a99f189cc7113cfd3a38bb4bf2d890aec479"
+      ]
     },
     "2026-12-28": {
       "sourceHash": "4dd93a1230307432644e0be5ba9cf0090c3505fb0980c06da3daf7b2901dd9b8",
-      "titleEn": "Fine-tuning Kando pie-menu icons and replacing Node.js helpers in Raycast's Word Count",
-      "titleZh": "微调 Kando 饼状菜单图标，并在 Raycast 的 Word Count 中替换 Node.js 辅助函数",
-      "summaryEn": "I prototyped two ways to position icons in Kando's pie-menu editor, and after the maintainer preferred a centered dialog, pushed that design to the PR, where position, size, and color changes save as I go and Undo restores them separately. In Raycast's Word Count, I submitted a PR replacing hand-written helpers with `Intl.Segmenter`, `stripVTControlCharacters`, and `parseArgs` to produce separate character, letter, word, and sentence counts.",
-      "summaryZh": "我为 Kando 的饼状菜单编辑器尝试了两种图标定位方案；维护者更倾向于居中对话框后，我把这一设计推送到了 PR，其中的位置、大小和颜色调整都会在操作时自动保存，也能用撤销分别恢复。在 Raycast 的 Word Count 中，我提交了一个 PR，用 `Intl.Segmenter`、`stripVTControlCharacters` 和 `parseArgs` 替换手写辅助函数，分别得到字符、字母、词和句子四项计数。",
-      "bodyZh": "我尝试了两种调整 [Kando 的饼状菜单](https://github.com/kando-menu/kando/pull/1678) 中图标位置的方法，随后又在 [Raycast 的 Word Count](https://github.com/raycast/extensions/pull/36102) 里为同一句中文问候语算出了三种不同的字数。\n\n## 微调 Kando 中的图标\n\n播放三角形即使边界框完全居中，看起来也可能偏左一点。我加了一个圆形预览，可以在里面拖动图标、调整大小并选择颜色。每个菜单项或菜单集合都会各自保留调整结果，所以移动一个播放按钮不会影响其他按钮。\n\n我最初把控件挤进一条窄列。Kando 的维护者指出，预览还重复显示了弹出面板上方已有的那个图标。\n\n![第一版图标选择器，图标网格右侧纵向排列着橙色播放三角形、三个滑块和一个取色器。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-28/kando-popover.webp)\n\n### 放置预览的两个位置\n\n我尝试了维护者的建议：用一个居中的对话框，让预览露在对话框上方（A）。在另一个 worktree 中，我把侧边栏里原有的图标变成了拖动目标（B）。这样编辑图标时，饼状菜单仍然保持可见。\n\n![两种布局中显示的是同一个紫色 YouTube Studio 图标。A 将预览放在居中对话框上方，B 则把预览留在右上方，并让饼状菜单保持可见。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-28/kando-layouts.webp)\n\n侧边栏一开始会在打开时放大图标，而这恰好改变了我正想判断的间距。我让图标保持不动，只给它周围的控件加上动画。\n\n我在两个版本中录制了同一次编辑。每段 18 秒的片段里，我都会把音符换成播放三角形，把它放大到 126%，向右拖动 4%，再改成橙色。\n\n[观看 A · 居中对话框（MP4）](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-28/kando-dialog.mp4) · [观看 B · 侧边栏（MP4）](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-28/kando-sidebar.mp4)\n\n维护者更倾向于 A。菜单集合的图标位于左侧，而在较矮的窗口中，侧边栏可能会没有足够的纵向空间。我把[对话框方案推送到了 PR](https://github.com/kando-menu/kando/commit/e03338786a3192162e494916761b4315a9ba40d6)。下面展示的是它在 Simple Icons 中的效果，在这里我可以在同一套图标里切换主题色、品牌色和自定义颜色。\n\n![GitLab 徽标位于对话框上方。当前选中了品牌色，Simple Icons 网格中的每个徽标都以各自的颜色显示。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-28/kando-brand-color.webp)\n\n### 对话框需要「确定」和「取消」按钮吗？\n\n维护者问要不要同时加上这两个按钮。我试着更改颜色、调整大小，然后关闭对话框。两项更改其实已经保存了。点一下[撤销](https://github.com/kando-menu/kando/blob/e03338786a3192162e494916761b4315a9ba40d6/src/settings-renderer/components/menu-preview/PreviewHeader.tsx#L26-L49)，大小就恢复了；再点一下，颜色也恢复了。\n\n我目前只保留了关闭按钮。既然 Kando 会[边改边保存](https://github.com/kando-menu/kando/blob/e03338786a3192162e494916761b4315a9ba40d6/src/settings-renderer/index.tsx#L188-L193)，「确定」就没有需要应用的内容了。不过，如果我试了十种不同的调整，又想一键回到原来的图标，「取消」可能仍然很方便。\n\n## 用 Node.js 内置 API 替换旧的 JavaScript 辅助函数\n\n`你好，世界！`（“Hello, world!”）里有几个词？我得到的答案分别是 **1、4 和 2**。\n\nRaycast 的[第一版 Word Count 实现](https://github.com/raycast/extensions/blob/961bfeab1d9818409c4beca1d70b4d9d87fba3b5/extensions/word-count/src/lib/count/count.ts#L45-L54)改编自 [Countable.js](https://github.com/RadLikeWhoa/Countable/blob/master/Countable.js#L142-L152) 的代码。它会统计连续的非空白字符，所以没有空格时就只有一个词。[后来的修复](https://github.com/raycast/extensions/pull/18430)把每个汉字都算作一个词，这次得到了 4 个。我仍然想要 4 这个结果，只不过它应该归在 **字母** 一栏。\n\n![「你好，世界！」的六个字符中有两个标点。四个字母组成“你好”和“世界”两个词，且都在同一个句子中。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-28/word-count.svg)\n\n### 一个 API，三类边界\n\n我在 Raycast 的 Node.js 运行时里试用了 [`Intl.Segmenter`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Segmenter)，关键差别就在下面这段代码。\n\n```js\nconst words = new Intl.Segmenter(undefined, { granularity: 'word' })\n\nfor (const { segment, isWordLike } of words.segment('你好，世界！')) {\n  if (isWordLike) console.log(segment)\n}\n// 你好\n// 世界\n```\n\n逗号和感叹号也各自会得到一个分段。如果把所有分段都算上，我又会回到 4 这个数字，但原因完全不同。\n\n在[我的 PR](https://github.com/raycast/extensions/pull/36102) 中，我用同一个 API 处理字素和句子。字素就是视觉上呈现为一个字符的单位，比如 👨‍👩‍👧‍👦。统计字母时，我会用 `/\\p{Letter}/u` 检查每个字素是否为[Unicode 字母](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Regular_expressions/Unicode_character_class_escape)。这样就得到了图中的全部四项计数。\n\n我删除了手写的 Unicode 范围，保留了[阅读时间规则](https://github.com/raycast/extensions/pull/35946)。中文的阅读时间预估使用每分钟字符数，所以即使我修正了字数统计，它仍然需要 4 这个结果。\n\n### Node.js 里另外两个值得查看的地方\n\n**清理终端输出。** 用于移除颜色代码的正则表达式可能仍会在日志中留下终端超链接。我对一个链接试用了 [`stripVTControlCharacters`](https://nodejs.org/api/util.html#utilstripvtcontrolcharactersstr)，结果只输出了链接文字。\n\n```js\nimport { stripVTControlCharacters } from 'node:util'\n\nconst link = '\\x1b]8;;https://example.com\\x07Open\\x1b]8;;\\x07'\nconsole.log(stripVTControlCharacters(link)) // Open\n```\n\n[`strip-ansi` 的 README](https://github.com/chalk/strip-ansi#readme) 指出，Node.js 以这个包为基础实现了相应功能。保留该依赖的一个原因，是它能在不同 Node.js 版本之间提供一致的行为。\n\n**解析命令行参数。** 一个用 `'--title=a=b'.split('=')[1]` 读取参数的辅助函数，只会得到 `a`。[`parseArgs`](https://nodejs.org/api/util.html#utilparseargsconfig) 会保留完整的值，也理解 `--` 表示选项到此结束，因此文件名可以以短横线开头。\n\n```js\nimport { parseArgs } from 'node:util'\n\nconst { values, positionals } = parseArgs({\n  args: ['--title=a=b', '--', '-draft.md'],\n  options: { title: { type: 'string' } },\n  allowPositionals: true,\n})\n\nconsole.log(values.title, positionals[0]) // a=b -draft.md\n```\n\n### 我会保留的测试\n\n在删除辅助函数之前，我会把当初促成它编写的输入分别跑过新旧两个版本。我又在 Raycast 的运行时里试了一句 `我喜欢编程`（“I like programming”）。返回结果是 `我 / 喜欢 / 编 / 程`。我会把 `编程` 算作一个词。如果要得到更精确的中文词数，我会把这个例子交给专用分词器。\n"
+      "titleEn": "Kando icon controls and Node.js word counts in Raycast",
+      "titleZh": "调整 Kando 图标，用 Node.js 为 Raycast 统计字数",
+      "summaryEn": "I updated my Kando pull request with a centered icon editor and proposed using built-in Node.js APIs for word counts in Raycast.",
+      "summaryZh": "我在 Kando 的拉取请求中改用居中的图标编辑器，也为 Raycast 的 Word Count 提交了用 Node.js 内置 API 替换手写辅助函数的方案。",
+      "keywordsEn": [
+        "Kando",
+        "Raycast",
+        "Node.js",
+        "pie menu",
+        "word count"
+      ],
+      "keywordsZh": [
+        "Kando",
+        "Raycast",
+        "Node.js",
+        "饼状菜单",
+        "字数统计"
+      ],
+      "projects": [],
+      "slug": "kando-icons-raycast-word-count",
+      "bodyZh": "我尝试了两种调整 [Kando 的饼状菜单](https://github.com/kando-menu/kando/pull/1678) 中图标位置的方法，随后又在 [Raycast 的 Word Count](https://github.com/raycast/extensions/pull/36102) 里为同一句中文问候语算出了三种不同的字数。\n\n## 微调 Kando 中的图标\n\n播放三角形即使边界框完全居中，看起来也可能偏左一点。我加了一个圆形预览，可以在里面拖动图标、调整大小并选择颜色。每个菜单项或菜单集合都会各自保留调整结果，所以移动一个播放按钮不会影响其他按钮。\n\n我最初把控件挤进一条窄列。Kando 的维护者指出，预览还重复显示了弹出面板上方已有的那个图标。\n\n![第一版图标选择器，图标网格右侧纵向排列着橙色播放三角形、三个滑块和一个取色器。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-28/kando-popover.webp)\n\n### 放置预览的两个位置\n\n我尝试了维护者的建议：用一个居中的对话框，让预览露在对话框上方（A）。在另一个 worktree 中，我把侧边栏里原有的图标变成了拖动目标（B）。这样编辑图标时，饼状菜单仍然保持可见。\n\n![两种布局中显示的是同一个紫色 YouTube Studio 图标。A 将预览放在居中对话框上方，B 则把预览留在右上方，并让饼状菜单保持可见。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-28/kando-layouts.webp)\n\n侧边栏一开始会在打开时放大图标，而这恰好改变了我正想判断的间距。我让图标保持不动，只给它周围的控件加上动画。\n\n我在两个版本中录制了同一次编辑。每段 18 秒的片段里，我都会把音符换成播放三角形，把它放大到 126%，向右拖动 4%，再改成橙色。\n\n[观看 A · 居中对话框（MP4）](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-28/kando-dialog.mp4) · [观看 B · 侧边栏（MP4）](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-28/kando-sidebar.mp4)\n\n维护者更倾向于 A。菜单集合的图标位于左侧，而在较矮的窗口中，侧边栏可能会没有足够的纵向空间。我把[对话框方案推送到了 PR](https://github.com/kando-menu/kando/commit/e03338786a3192162e494916761b4315a9ba40d6)。下面展示的是它在 Simple Icons 中的效果，在这里我可以在同一套图标里切换主题色、品牌色和自定义颜色。\n\n![GitLab 徽标位于对话框上方。当前选中了品牌色，Simple Icons 网格中的每个徽标都以各自的颜色显示。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-28/kando-brand-color.webp)\n\n### 对话框需要「确定」和「取消」按钮吗？\n\n维护者问要不要同时加上这两个按钮。我试着更改颜色、调整大小，然后关闭对话框。两项更改其实已经保存了。点一下[撤销](https://github.com/kando-menu/kando/blob/e03338786a3192162e494916761b4315a9ba40d6/src/settings-renderer/components/menu-preview/PreviewHeader.tsx#L26-L49)，大小就恢复了；再点一下，颜色也恢复了。\n\n我目前只保留了关闭按钮。既然 Kando 会[边改边保存](https://github.com/kando-menu/kando/blob/e03338786a3192162e494916761b4315a9ba40d6/src/settings-renderer/index.tsx#L188-L193)，「确定」就没有需要应用的内容了。不过，如果我试了十种不同的调整，又想一键回到原来的图标，「取消」可能仍然很方便。\n\n## 用 Node.js 内置 API 替换旧的 JavaScript 辅助函数\n\n`你好，世界！`（“Hello, world!”）里有几个词？我得到的答案分别是 **1、4 和 2**。\n\nRaycast 的[第一版 Word Count 实现](https://github.com/raycast/extensions/blob/961bfeab1d9818409c4beca1d70b4d9d87fba3b5/extensions/word-count/src/lib/count/count.ts#L45-L54)改编自 [Countable.js](https://github.com/RadLikeWhoa/Countable/blob/master/Countable.js#L142-L152) 的代码。它会统计连续的非空白字符，所以没有空格时就只有一个词。[后来的修复](https://github.com/raycast/extensions/pull/18430)把每个汉字都算作一个词，这次得到了 4 个。我仍然想要 4 这个结果，只不过它应该归在 **字母** 一栏。\n\n![「你好，世界！」的六个字符中有两个标点。四个字母组成“你好”和“世界”两个词，且都在同一个句子中。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-28/word-count.svg)\n\n### 一个 API，三类边界\n\n我在 Raycast 的 Node.js 运行时里试用了 [`Intl.Segmenter`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Segmenter)，关键差别就在下面这段代码。\n\n```js\nconst words = new Intl.Segmenter(undefined, { granularity: 'word' })\n\nfor (const { segment, isWordLike } of words.segment('你好，世界！')) {\n  if (isWordLike) console.log(segment)\n}\n// 你好\n// 世界\n```\n\n逗号和感叹号也各自会得到一个分段。如果把所有分段都算上，我又会回到 4 这个数字，但原因完全不同。\n\n在[我的 PR](https://github.com/raycast/extensions/pull/36102) 中，我用同一个 API 处理字素和句子。字素就是视觉上呈现为一个字符的单位，比如 👨‍👩‍👧‍👦。统计字母时，我会用 `/\\p{Letter}/u` 检查每个字素是否为[Unicode 字母](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Regular_expressions/Unicode_character_class_escape)。这样就得到了图中的全部四项计数。\n\n我删除了手写的 Unicode 范围，保留了[阅读时间规则](https://github.com/raycast/extensions/pull/35946)。中文的阅读时间预估使用每分钟字符数，所以即使我修正了字数统计，它仍然需要 4 这个结果。\n\n### Node.js 里另外两个值得查看的地方\n\n**清理终端输出。** 用于移除颜色代码的正则表达式可能仍会在日志中留下终端超链接。我对一个链接试用了 [`stripVTControlCharacters`](https://nodejs.org/api/util.html#utilstripvtcontrolcharactersstr)，结果只输出了链接文字。\n\n```js\nimport { stripVTControlCharacters } from 'node:util'\n\nconst link = '\\x1b]8;;https://example.com\\x07Open\\x1b]8;;\\x07'\nconsole.log(stripVTControlCharacters(link)) // Open\n```\n\n[`strip-ansi` 的 README](https://github.com/chalk/strip-ansi#readme) 指出，Node.js 以这个包为基础实现了相应功能。保留该依赖的一个原因，是它能在不同 Node.js 版本之间提供一致的行为。\n\n**解析命令行参数。** 一个用 `'--title=a=b'.split('=')[1]` 读取参数的辅助函数，只会得到 `a`。[`parseArgs`](https://nodejs.org/api/util.html#utilparseargsconfig) 会保留完整的值，也理解 `--` 表示选项到此结束，因此文件名可以以短横线开头。\n\n```js\nimport { parseArgs } from 'node:util'\n\nconst { values, positionals } = parseArgs({\n  args: ['--title=a=b', '--', '-draft.md'],\n  options: { title: { type: 'string' } },\n  allowPositionals: true,\n})\n\nconsole.log(values.title, positionals[0]) // a=b -draft.md\n```\n\n### 我会保留的测试\n\n在删除辅助函数之前，我会把当初促成它编写的输入分别跑过新旧两个版本。我又在 Raycast 的运行时里试了一句 `我喜欢编程`（“I like programming”）。返回结果是 `我 / 喜欢 / 编 / 程`。我会把 `编程` 算作一个词。如果要得到更精确的中文词数，我会把这个例子交给专用分词器。\n",
+      "blockHashes": [
+        "421b5129c3f5ff97c2e772d9b6b1d41a229bcaca1c902a90fa02ebdaadfa177f",
+        "20e7653237614750e1c9060f6731cb9612c50712866b4581283cd76db1739f8a",
+        "98ae47863a2fe417df54e2ba7672c679fbdeb2053c90fe2ab631fd8b80cc3dcd",
+        "cc10927144202a6742e9c56f7bf14b159ed4744162870eefb5f507f7ae44cd7e",
+        "8a7a03f85a337ba3ecb9eb79ae72944f5b8ea8d0e796003795e674c1561b252f",
+        "35ab7d5225bbd169f5d8a2d65af6209f3e214d11c84419042192f7f95900950e",
+        "e74dfe404e0cbccc76c35b15fb7c2cf428a74ae40f9d01c541ffce2e146c5c3b",
+        "de2f1d77f350da94441618f7d36b327ed7522694a8bae61c2a04c389967eac69",
+        "f297bcfb291578f461c8777500992d67d2587f4ed43e7affb93722ac076dd737",
+        "b5e90c19778b50d26182fe68ab018b3a30fc8d032bdaf960fd1919912a116ed6",
+        "32c77e85bdfc7bba0300f115c6183b8a458e2319aa7c4580e02d9c9b8ad47290",
+        "31a092c11e7b78090a80539b937ef8c596203c0b50df31755ac89cdc7f78b1eb",
+        "c39f987ff16a709f4e67dd948121f30ac161a4b8b16b56f1002427ad248729d0",
+        "1e6ae19b6087d6e071540508c4cc9c0405a69bd01d743bc5a75de93ae4c02c29",
+        "23b73a82321986b022f5e228dd28094695354d2a3511b4f1f92a139a8f6b373f",
+        "89860c032a13d154b287febf06dcc69a4766780f810253b220e18a0ccd6473cf",
+        "03af25ee2660d203ce1d221c76973276697d71a69ac9f0ef07815e1e9c1c590e",
+        "94bd2b87bd99ffe5797354598b075e22c8f0a9e4e63e1ad7a1823e3f1e2774e9",
+        "a484f323ee247a8019195b3fcae57b54d7e2b95288754a3b583fd8eef82ca8b1",
+        "9d7a7e2ea09681f1329b027d84bd4ecbb1b5734b95fa41a1058fbabadc161613",
+        "e997ed958509904a19135ad5c62a9554d0545d84f6ea4ccd8162116417783d2f",
+        "10636ddfb4e9864f8d591a0c1534083459289182315e0725476bbd1449bb3855",
+        "b5caf83a3104f676626a0a40a548a9c9bf943d807402cd753e31750bb3a2dd17",
+        "dae9f53963577c93ee3b446fe56dc9cd18b2b670ed55513fe24df068dae0f484",
+        "85b4b97bbacb7fc85d9d8a47293d3dd2e56d0b2607ca9bb92f79a657c0aad091",
+        "b8f9a5adcfd489979c2d24ba712c0de4cb348dc5e8f76e8e045db18007ed117e",
+        "4e5deefeae474afc82623f8fdaf36b2dbfa3eb7481059e70b905861a291b1662",
+        "f46465a2f81cf66a1a7326ee18891c039674787e17388b1cafbb55d977121242",
+        "29df6d5a542cd49dea5d94e4b6fb50e7b6d493056cd07419b1c38c8916651478",
+        "f724ed6f68a784ff4382f7b8fe7803614bf99db1df182659c5f09fdf997b461d",
+        "b99446315fb7716e4d594dcdf4f99d2bc6cdf5bda9a018e70d00e58cd1cf0b16",
+        "6292d17d68f70ea68af359970473015752184a93ec8630f8935f6b67f07d03cc",
+        "cc7f7d7d4f4df406ccf88c40d88b46cd1c3f1aea1adb4d028425dd00001e86fe",
+        "71dd15d293a7998188ef4d98b54b92bb9f81bd99fbdf90e4183de3978fe34d48"
+      ]
     },
     "2026-12-27": {
       "sourceHash": "ac87221371b798559b21e4aa1316d8554e047a5810acb33fbf7057c691204c34",
       "titleEn": "Adding monthly traffic badges to Shields.io",
       "titleZh": "为 Shields.io 添加月度流量徽章",
-      "summaryEn": "I opened PR #12416 to replace the manually updated traffic figures in the Shields.io README and Donate page with monthly badges that let the project report its own traffic. The badges use Cloudflare data for requests and data served on `img.shields.io` plus unique visitors across the entire `shields.io` zone, sharing one GraphQL query with an in-memory cache on each Fly.io Machine.",
-      "summaryZh": "我提交了 PR #12416，让 Shields.io 用月度徽章展示自己的流量，取代 README 和捐赠页面上原本需要手动更新的流量数据。这些徽章使用 Cloudflare 的数据：`img.shields.io` 的请求量和传输数据量，以及整个 `shields.io` 区域的独立访客数；三者共用同一个 GraphQL 查询，并在每台 Fly.io Machine 上各有一份内存缓存。",
-      "bodyZh": "Shields.io 的 README 和捐赠页面原本都有需要我们手动更新的流量数据。我提交了[PR #12416](https://github.com/badges/shields/pull/12416)，让 Shields.io 通过徽章自行展示流量。\n\n## Shields.io 的月度流量徽章\n\n我借用了 [Simple Icons CDN](https://github.com/LitoMore/simple-icons-cdn) 的标签和数字格式。下面展示的是徽章使用示例数据时的效果；贡献者在不提供 Cloudflare 令牌的情况下运行项目时，看到的就是这组数据。\n\n![每月请求量：24.3 亿](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-27/requests.svg) ![每月独立访客：1,240 万](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-27/unique-visitors.svg) ![每月传输数据量：4.87 TB](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-27/data-served.svg)\n\n我查看流量明细时发现，几乎所有请求都发往了 `img.shields.io`。请求量和传输数据量都按该主机名统计，其中包含缓存命中。Cloudflare 通过统计不同 IP 地址，估算整个 `shields.io` 区域的独立访客数，因此其中可能包含机器人和代理。\n\n这三个徽章都覆盖最近 30 个完整的 UTC 自然日。它们共用[同一个 Cloudflare GraphQL 查询和一份内存缓存](https://github.com/badges/shields/blob/c249d9d82c688f45eeb9fd622354fedc51f678d1/services/shields/traffic.js)。每台 Fly.io Machine 都各自保留一份缓存副本，因此 UTC 午夜后对该机器的第一次徽章请求会刷新这台机器上的三个数值。\n"
+      "summaryEn": "I proposed replacing manual traffic figures on Shields.io with monthly badges for requests, data transfer and visitors, all from one Cloudflare query.",
+      "summaryZh": "我提交了拉取请求，提议用月度徽章替换 Shields.io 手动更新的流量数据。请求量、传输量和独立访客数来自同一次 Cloudflare 查询。",
+      "keywordsEn": [
+        "Shields.io",
+        "Cloudflare",
+        "GraphQL",
+        "traffic badges"
+      ],
+      "keywordsZh": [
+        "Shields.io",
+        "Cloudflare",
+        "GraphQL",
+        "流量徽章"
+      ],
+      "projects": [
+        "shields"
+      ],
+      "slug": "shields-monthly-traffic-badges",
+      "bodyZh": "Shields.io 的 README 和捐赠页面原本都有需要我们手动更新的流量数据。我提交了[PR #12416](https://github.com/badges/shields/pull/12416)，让 Shields.io 通过徽章自行展示流量。\n\n## Shields.io 的月度流量徽章\n\n我借用了 [Simple Icons CDN](https://github.com/LitoMore/simple-icons-cdn) 的标签和数字格式。下面展示的是徽章使用示例数据时的效果；贡献者在不提供 Cloudflare 令牌的情况下运行项目时，看到的就是这组数据。\n\n![每月请求量：24.3 亿](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-27/requests.svg) ![每月独立访客：1,240 万](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-27/unique-visitors.svg) ![每月传输数据量：4.87 TB](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-27/data-served.svg)\n\n我查看流量明细时发现，几乎所有请求都发往了 `img.shields.io`。请求量和传输数据量都按该主机名统计，其中包含缓存命中。Cloudflare 通过统计不同 IP 地址，估算整个 `shields.io` 区域的独立访客数，因此其中可能包含机器人和代理。\n\n这三个徽章都覆盖最近 30 个完整的 UTC 自然日。它们共用[同一个 Cloudflare GraphQL 查询和一份内存缓存](https://github.com/badges/shields/blob/c249d9d82c688f45eeb9fd622354fedc51f678d1/services/shields/traffic.js)。每台 Fly.io Machine 都各自保留一份缓存副本，因此 UTC 午夜后对该机器的第一次徽章请求会刷新这台机器上的三个数值。\n",
+      "blockHashes": [
+        "5022b5bf79ed47fd048a8ad16b0819759a2e466c1235af6d8f2799c08b0d8730",
+        "a880edf383276d7c363ae4f79c75687a0e2b023ee3a00b34009a273de0427c53",
+        "8b78b6b8841937de7c7c71880280b8c69994e6d18a3ff091f5355248ba3826ec",
+        "7558d4f09c5c06eaf73ab188d4aaa9cafdc028488372dc8615d6aae29fee8a75",
+        "2f32f5f4ebc54e60314426c540d63d0e313ec05d0896aaec011867dc2bea643d",
+        "c03f355bd3078d2e4b4d7236b2534707f98849622691b9e58ed4373270a19659"
+      ]
     },
     "2026-12-26": {
       "sourceHash": "f95e247e9ca1b246312c06c7668c6b5de662eb0c8bc7a8b04c723839b7e0ddb7",
-      "titleEn": "Refactoring Shields.io badge layout and prototyping Aura and Liquid Glass",
-      "titleZh": "重构 Shields.io 徽章布局并试验 Aura 与 Liquid Glass",
-      "summaryEn": "I opened two Shields.io pull requests: one fixes uneven padding around logo-only badges, and the other extracts a shared layout function for four badge styles while preserving rendering across a comparison of 11,000 badges. I also built experimental Aura and Liquid Glass badge styles to test reusing that layout; these are review demos rather than new public styles, and both pull requests remain open.",
-      "summaryZh": "我提交了两个 Shields.io PR：一个修复了仅含徽标的徽章周围的间距不均问题，另一个抽取出共享布局函数供四种徽章样式使用，并在对比 11,000 个徽章时保持了渲染结果一致。我还制作了实验性的 Aura 和 Liquid Glass 徽章样式，以测试它们如何复用该布局；这些只是评审演示，并非新增的公开样式，两个 PR 目前也仍未合并。",
-      "bodyZh": "我重新审视了 Shields.io 的徽章布局方式，并使用一个共享的布局函数尝试了两种新设计。\n\n## 重构 Shields.io 中的徽章布局\n\n### 修复间距不均\n\n在我的[间距 PR](https://github.com/badges/shields/pull/11284) 中，我修复了仅含徽标的徽章周围的间距不均问题。设置 `labelColor` 过去会在右侧残留一块消息底色的空白区域。现在，npm 徽标在 flat、flat-square 和 plastic 样式中都能保持居中，左右各留 5 px；在 for-the-badge 样式中则左右各留 10 px。\n\n![间距修复前后仅含徽标的徽章，放大至 5 倍](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-26/logo-only.webp)\n\n### 共享布局\n\n一项[后续 PR](https://github.com/badges/shields/pull/12392) 抽取出 `calculateLayout()`，让四种徽章样式可以共用相同的水平定位规则。每个渲染器仍会自行测量文本并定义间距，但该函数会决定徽标、分隔线和文本的位置，包括标签或消息为空时的情况。\n\n![53 px 高的 flat 徽章结构拆解，展示了徽标内边距、文本内边距以及徽标与文本之间的间距](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-26/layout.webp)\n\n我将 11,000 个徽章与间距 PR 做了对比。只有 180 个 SVG 在最后几位小数上有所不同，而这些成对结果在 Chrome 中以 1× 和 5× 渲染时逐像素完全一致。\n\n### 尝试 Aura 与 Liquid Glass\n\n我做了两种实验性徽章样式，以观察新设计能多容易地复用这套布局。Aura 使用柔和的光晕，Liquid Glass 则带有圆润的反光表面。两者都沿用了相同的徽标放置和空文本处理规则。\n\n![Aura 与 Liquid Glass 徽章在浅色和深色主题下的示例](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-26/styles.webp)\n\n这些只是评审用的演示，并非 Shields.io 新增的公开样式。两个 PR 目前仍未合并。\n"
+      "titleEn": "Shields.io badge layouts and two experimental styles",
+      "titleZh": "重构 Shields.io 徽章布局，试做两种新样式",
+      "summaryEn": "I proposed two layout fixes for Shields.io and checked 11,000 badges. Aura and Liquid Glass are prototypes for review.",
+      "summaryZh": "我为 Shields.io 提交了两项布局改动，并对比了 11,000 个徽章的渲染结果。Aura 和 Liquid Glass 仍是供评审的原型。",
+      "keywordsEn": [
+        "Shields.io",
+        "Liquid Glass",
+        "badge layout"
+      ],
+      "keywordsZh": [
+        "Shields.io",
+        "Liquid Glass",
+        "徽章布局"
+      ],
+      "projects": [
+        "shields"
+      ],
+      "slug": "shields-badge-layout-refactor",
+      "bodyZh": "我重新审视了 Shields.io 的徽章布局方式，并使用一个共享的布局函数尝试了两种新设计。\n\n## 重构 Shields.io 中的徽章布局\n\n### 修复间距不均\n\n在我的[间距 PR](https://github.com/badges/shields/pull/11284) 中，我修复了仅含徽标的徽章周围的间距不均问题。设置 `labelColor` 过去会在右侧残留一块消息底色的空白区域。现在，npm 徽标在 flat、flat-square 和 plastic 样式中都能保持居中，左右各留 5 px；在 for-the-badge 样式中则左右各留 10 px。\n\n![间距修复前后仅含徽标的徽章，放大至 5 倍](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-26/logo-only.webp)\n\n### 共享布局\n\n一项[后续 PR](https://github.com/badges/shields/pull/12392) 抽取出 `calculateLayout()`，让四种徽章样式可以共用相同的水平定位规则。每个渲染器仍会自行测量文本并定义间距，但该函数会决定徽标、分隔线和文本的位置，包括标签或消息为空时的情况。\n\n![53 px 高的 flat 徽章结构拆解，展示了徽标内边距、文本内边距以及徽标与文本之间的间距](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-26/layout.webp)\n\n我将 11,000 个徽章与间距 PR 做了对比。只有 180 个 SVG 在最后几位小数上有所不同，而这些成对结果在 Chrome 中以 1× 和 5× 渲染时逐像素完全一致。\n\n### 尝试 Aura 与 Liquid Glass\n\n我做了两种实验性徽章样式，以观察新设计能多容易地复用这套布局。Aura 使用柔和的光晕，Liquid Glass 则带有圆润的反光表面。两者都沿用了相同的徽标放置和空文本处理规则。\n\n![Aura 与 Liquid Glass 徽章在浅色和深色主题下的示例](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-26/styles.webp)\n\n这些只是评审用的演示，并非 Shields.io 新增的公开样式。两个 PR 目前仍未合并。\n",
+      "blockHashes": [
+        "70f20c31b3686c9c977966f18c0180b5baa1f47284bc63f6ef486b63f0d9ba06",
+        "a7de97d50a5f960b069c33ff1ed66010e30b68126d64688df39dcbbbcfb138b2",
+        "d4d0e9fd3974e9ccb7d082d3ffdc70c4ed203ed0aa958da70ff9965ac02203ab",
+        "23f194809439969614638e5a8cff2da261869a0e9daf93022baab84b8791b4d7",
+        "bf28c56102e116a212dc5897bbc346ca3e10815c6ee2647d8f13338aabf8f9b3",
+        "ebf3a49f72f60b2b160e0dc624fd25a4f5ad9798089bbdc5286fb9a1985b1bb2",
+        "303cdb93351d3e786739aa4b7bd2224314cbdae95756d1de812494ee44e1553c",
+        "478baeae516b17ab07ce8cc29d8eed3d5700c4992e03e8f7542514824837027e",
+        "654f389ff1ed7888ba2cab8999df34d1a5d1a273453d72b8b99ce73f5b7e63e1",
+        "b409cb5599e196020dc69c6cb1c2114af08b0b404b7ae8f229390aaeb96cddea",
+        "2fffc5caa160b04d57d883cd72a26217312e28b9b2e20239d6d5984e71657110",
+        "35473bb3ae73a0827f30a5d8e01744297f9dcfb56eb8a2b06b899229e19cddec",
+        "317cb4dfef25289ff872bcb37748da223f8e5d7996768b068603f88d6f62654b"
+      ]
     },
     "2026-12-25": {
       "sourceHash": "d55ae6689cdf584565f143af3ad1f4ce6ca3ea1619e848348d8c94b66ecaf0a0",
-      "titleEn": "Adding a searchable activity log and viewer profiles to my Bilibili chat reader",
-      "titleZh": "为哔哩哔哩弹幕读取器添加可搜索的活动日志和观众资料",
-      "summaryEn": "I added a local, searchable SQLite activity log and viewer profile links to my Bilibili chat reader, preserving even muted or repeated messages for later review. Viewer avatars and profiles now use public UIDs when available, share announcements are optional, and GitHub Actions runs both the Node.js plugin and Python bridge tests.",
-      "summaryZh": "我为哔哩哔哩弹幕读取器添加了可在本地搜索的 SQLite 活动日志和观众个人资料链接，即使已静音或重复的弹幕也会保留下来供日后查看。观众头像和个人资料在能够获取公开 UID 时会使用该 UID，分享公告现已成为可选项，GitHub Actions 也会运行 Node.js 插件和 Python 桥接程序的测试。",
-      "bodyZh": "我为自己的哔哩哔哩弹幕读取器添加了可搜索的活动日志和观众资料。\n\n## 哔哩哔哩的本地活动日志与观众资料\n\n[新的活动日志](https://github.com/litomore-live/blivechat-say/commit/c43ad4ca5567f224ead6088ad8a0492c95a0434b)会在应用朗读过滤条件之前，把弹幕消息和房间事件记录到一个独立的 SQLite 数据库中。即使是已静音或重复的消息也会保留。我可以按事件类型、时间范围、观众名称或消息文本筛选，即使插件离线时也能查看历史记录。数据库会保存在本地计算机上。\n\n我还[添加了观众头像和哔哩哔哩个人资料链接](https://github.com/litomore-live/blivechat-say/commit/ddd0137b623a0c62078eb75fedf8d32258030909)，在直播事件中可获取公开 UID 时会直接使用。我也可以手动输入 UID 或个人资料网址，并从控制台复制观众名称。[分享公告](https://github.com/litomore-live/blivechat-say/commit/2c030a13bdad9d6158f7d71a50c5aeeebd56fea7)现在是可选项，并且 [GitHub Actions](https://github.com/litomore-live/blivechat-say/commit/a54d13d692fe1cf34d28e2414f5299e6e1bab3eb) 会同时运行 Node.js 插件和 Python 桥接程序的测试。\n"
+      "titleEn": "A searchable Bilibili chat log and viewer profiles",
+      "titleZh": "为 B 站弹幕添加可搜索的日志和观众资料链接",
+      "summaryEn": "My Bilibili reader now saves even muted and duplicate messages in a searchable SQLite log and links to viewer profiles when a public UID is available.",
+      "summaryZh": "我为 B 站弹幕朗读器加了可搜索的 SQLite 日志，静音和重复弹幕也会保留。能获取公开 UID 时，还可以查看观众资料。",
+      "keywordsEn": [
+        "Bilibili",
+        "SQLite",
+        "chat history",
+        "viewer profiles"
+      ],
+      "keywordsZh": [
+        "Bilibili",
+        "SQLite",
+        "弹幕记录",
+        "观众资料"
+      ],
+      "projects": [
+        "blivechat-say"
+      ],
+      "slug": "bilibili-chat-activity-log",
+      "bodyZh": "我为自己的哔哩哔哩弹幕读取器添加了可搜索的活动日志和观众资料。\n\n## 哔哩哔哩的本地活动日志与观众资料\n\n[新的活动日志](https://github.com/litomore-live/blivechat-say/commit/c43ad4ca5567f224ead6088ad8a0492c95a0434b)会在应用朗读过滤条件之前，把弹幕消息和房间事件记录到一个独立的 SQLite 数据库中。即使是已静音或重复的消息也会保留。我可以按事件类型、时间范围、观众名称或消息文本筛选，即使插件离线时也能查看历史记录。数据库会保存在本地计算机上。\n\n我还[添加了观众头像和哔哩哔哩个人资料链接](https://github.com/litomore-live/blivechat-say/commit/ddd0137b623a0c62078eb75fedf8d32258030909)，在直播事件中可获取公开 UID 时会直接使用。我也可以手动输入 UID 或个人资料网址，并从控制台复制观众名称。[分享公告](https://github.com/litomore-live/blivechat-say/commit/2c030a13bdad9d6158f7d71a50c5aeeebd56fea7)现在是可选项，并且 [GitHub Actions](https://github.com/litomore-live/blivechat-say/commit/a54d13d692fe1cf34d28e2414f5299e6e1bab3eb) 会同时运行 Node.js 插件和 Python 桥接程序的测试。\n",
+      "blockHashes": [
+        "23cfe137eb6f699eac277a00b793a7a76f5bfd92bca593d7cf2c9cdad259a5f7",
+        "177eedb90d23b3936206c1803ab88ce1e51aec16d664d339269484d71714b3a8",
+        "a47b9bd37cdd868cf26bbbe6592e148068ebd5e1d69a18bb437dfaa035488ddf",
+        "25f5cf90d3db7941ee5aca70dd22cc001d91223fdb5e6af51621f6ee59cff1f2"
+      ]
     },
     "2026-12-24": {
       "sourceHash": "532bbb115b2bb06e87e888f0704da4d6710816014e0e8a99451e46474a97068b",
-      "titleEn": "Cutting out details and adding gaps in one region in Singlepath 0.0.8",
+      "titleEn": "Singlepath 0.0.8 combines cutouts and gaps in one region",
       "titleZh": "Singlepath 0.0.8：在同一区域内镂空细节并留出间隙",
-      "summaryEn": "I shipped Singlepath 0.0.8 with a Mixed update that can cut out enclosed details and add gaps along the remaining color boundaries in the same connected region. I demonstrated the update on four fox designs and a clearer ladybug example, with a strategy guide to replay the steps and a region editor for choosing cutout colors and adjusting gaps.",
-      "summaryZh": "我发布了 Singlepath 0.0.8，更新后的混合策略可以在同一连通区域内镂空被包围的细节，并沿其余颜色边界留出间隙。我用四种狐狸设计测试了这次更新，并通过更直观的瓢虫示例展示了两个步骤；策略指南可以重放这些步骤，区域编辑器则能选择要镂空哪些颜色并调整间隙。",
-      "bodyZh": "周二，我用[一枚火箭](2026-12-22.md)展示了 Singlepath 如何混合使用镂空和留缝。狐狸图标让我发现了之前遗漏的情况。\n\n## 一个连通形状中的镂空与留缝\n\n火箭给 Singlepath 提供了两个独立区域来处理。它可以镂空箭体上的舷窗，并在两束火焰之间留出间隙。但当我尝试 `noto:fox` 时，整张脸是一个连通区域，Singlepath 对所有部分都选择了留缝。可眼睛完全位于脸部内部，胡须也位于白色脸颊内部。既然可以把它们镂空，何必再给每处画一圈轮廓呢？\n\n我发布了 [Singlepath 0.0.8](https://github.com/LitoMore/singlepath/releases/tag/v0.0.8)，其中更新了 **混合** 策略。它现在可以镂空被包围的细节，并在同一区域内沿其余颜色边界留出间隙。这是我为编辑器制作的[狐狸示例](https://github.com/LitoMore/singlepath/blob/v0.0.8/fixtures/fox.svg)，效果如下。\n\n![内置狐狸图标的彩色版、留缝版和混合版。留缝会给眼睛和胡须描上轮廓；混合会把它们镂空，同时沿两侧脸颊各保留一条细线。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-24/fox-strategies.svg)\n\n我用 Singlepath 处理了四种狐狸设计。在大眼睛那一款上，转成单色后仍然很难分清眼睛和周围的阴影。瓢虫则让两个步骤变得容易看清得多。\n\n请看左边的六个斑点。**镂空**会一次挖空全部六个斑点。**分层留缝**随后把头部与翅膀分开，并在两片翅膀之间留出一道接缝。整只瓢虫仍然只用一个 SVG `<path>` 就能表示。\n\n![瓢虫、蘑菇、游戏手柄和相机从彩色转为单色。斑点、按键和镜头细节先被镂空，随后再由细窄的留缝分开较大的形状。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-24/singlepath-mixed-wide.webp)\n\n在[策略指南](https://litomore.github.io/singlepath/#how-strategy-selection-works)中，选择 **瓢虫 → 决策** 即可重放这些步骤。你可以在全部四个示例和狐狸之间切换。在[区域编辑器](https://github.com/LitoMore/singlepath/blob/v0.0.8/references/monochrome.md#adjust-one-region-in-the-browser)里，我现在可以选择要镂空哪些颜色，并在同一区域内调整间隙的宽度和位置。\n"
+      "summaryEn": "Singlepath 0.0.8 cuts out enclosed details and adds gaps along other color boundaries in the same region. I tested it with four fox designs and a ladybug.",
+      "summaryZh": "我发布了 Singlepath 0.0.8，在同一连通区域内镂空被包围的细节，并沿其余颜色边界留缝。我用四种狐狸图案和一个瓢虫示例验证了效果。",
+      "keywordsEn": [
+        "Singlepath",
+        "SVG",
+        "cutouts",
+        "monochrome icons"
+      ],
+      "keywordsZh": [
+        "Singlepath",
+        "SVG",
+        "镂空",
+        "单色图标"
+      ],
+      "projects": [
+        "singlepath"
+      ],
+      "slug": "singlepath-cutouts-and-gaps",
+      "bodyZh": "周二，我用[一枚火箭](2026-12-22.md)展示了 Singlepath 如何混合使用镂空和留缝。狐狸图标让我发现了之前遗漏的情况。\n\n## 一个连通形状中的镂空与留缝\n\n火箭给 Singlepath 提供了两个独立区域来处理。它可以镂空箭体上的舷窗，并在两束火焰之间留出间隙。但当我尝试 `noto:fox` 时，整张脸是一个连通区域，Singlepath 对所有部分都选择了留缝。可眼睛完全位于脸部内部，胡须也位于白色脸颊内部。既然可以把它们镂空，何必再给每处画一圈轮廓呢？\n\n我发布了 [Singlepath 0.0.8](https://github.com/LitoMore/singlepath/releases/tag/v0.0.8)，其中更新了 **混合** 策略。它现在可以镂空被包围的细节，并在同一区域内沿其余颜色边界留出间隙。这是我为编辑器制作的[狐狸示例](https://github.com/LitoMore/singlepath/blob/v0.0.8/fixtures/fox.svg)，效果如下。\n\n![内置狐狸图标的彩色版、留缝版和混合版。留缝会给眼睛和胡须描上轮廓；混合会把它们镂空，同时沿两侧脸颊各保留一条细线。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-24/fox-strategies.svg)\n\n我用 Singlepath 处理了四种狐狸设计。在大眼睛那一款上，转成单色后仍然很难分清眼睛和周围的阴影。瓢虫则让两个步骤变得容易看清得多。\n\n请看左边的六个斑点。**镂空**会一次挖空全部六个斑点。**分层留缝**随后把头部与翅膀分开，并在两片翅膀之间留出一道接缝。整只瓢虫仍然只用一个 SVG `<path>` 就能表示。\n\n![瓢虫、蘑菇、游戏手柄和相机从彩色转为单色。斑点、按键和镜头细节先被镂空，随后再由细窄的留缝分开较大的形状。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-24/singlepath-mixed-wide.webp)\n\n在[策略指南](https://litomore.github.io/singlepath/#how-strategy-selection-works)中，选择 **瓢虫 → 决策** 即可重放这些步骤。你可以在全部四个示例和狐狸之间切换。在[区域编辑器](https://github.com/LitoMore/singlepath/blob/v0.0.8/references/monochrome.md#adjust-one-region-in-the-browser)里，我现在可以选择要镂空哪些颜色，并在同一区域内调整间隙的宽度和位置。\n",
+      "blockHashes": [
+        "53d700601780dee714e09ab285c11d5f04efc148233883bf07abfdb61973bd71",
+        "b18b10fbfa82a7e82715af3c673ea7ee3aeb560b98626290e21a67cfe1f5a1f9",
+        "e10e9bac8fc7710e1b7c5c15611b273197573d1091ac7f54f1d88211a8763e33",
+        "97ff3ea36de3c2bfb2bd699ca34f0ac9d7d980dff62996351ff58f92f9c72f4e",
+        "136f47269ad5aa815cc34d32046b18d2e645edc1e67398652f0ea18d51e1e841",
+        "8ab37ee6b6d3dfc2eff762128b0effce11c8d90d1150f26048529ae22b466318",
+        "459e0ca8f1c7aba3231975fdcaa8a3e170df67acf8468c1736dc8a7ffb6a03b7",
+        "91656fcfcfd7edc93368cc37f5e2b0eacb1692146aa8f3ef44e5430d512f2176",
+        "021d899d5413a2ae3af5bba4ff5e8990f897445c9d96e0a18e0a616d892d6f5e"
+      ]
     },
     "2026-12-23": {
       "sourceHash": "7271e8f14667381c033f8b960938f93bf270ce7c5bff9a09f6a3d5c671e2b41a",
@@ -62,7 +293,60 @@
       "titleZh": "终端字体感知单元格宽度：从标志到飞船",
       "summaryEn": "The author built and tested font-aware width experiments for Kitty, Zsh, Ratatui, and the browser, including five-cell Go logos and a replaceable-engine spaceship. Most work runs in stock Kitty, while a font-aware OSC 66 mode for the native Ratatui demo remains a proposed idea.",
       "summaryZh": "作者为 Kitty、Zsh、Ratatui 和浏览器构建并测试了字体感知宽度实验，包括五单元格宽的 Go 标志和引擎可替换的飞船。大部分演示可在原版 Kitty 中运行，而原生 Ratatui 演示的字体感知 OSC 66 模式目前仍只是设想。",
-      "bodyZh": "我从一个在终端里几乎辨认不出的标志开始。我修改了 Kitty，造了一艘引擎可替换的飞船，随后找到一种在原版 Kitty 中让 Go 标志占据五个单元格的方法。我还在 Kitty 中运行的 Ratatui 组件和浏览器里尝试了同样的五单元格布局。\n\n## 一个字符需要占用多少个单元格？\n\n在开发 [Simple Icons Font](https://github.com/simple-icons/simple-icons-font) 时，我不断遇到 AMD 和 AMG 带来的同一个问题。把这两个字标中的任何一个缩小到适配两个终端单元格，都会让它变得很小。我制作了 Simple Icons Fit，让字母可以保持高挑。有时我能看到完整的标志，但拖选经过它时，却仍然只高亮两个单元格。\n\n我构建了一个 [Kitty 原型](https://github.com/LitoMore/terminal-font-aware-cell-widths)，用来测量字形在当前字体中的宽度。在我的设置中，AMD 的宽度为 6.96 个单元格。Kitty 将其向上取整到七，并将标志居中。我可以选中这七个单元格中的任意部分，却仍然只复制出一个字符。\n\n![相同字体大小下，左侧的 AMD 和 AMG 缩小到适配两个单元格。右侧的 AMD 占七个单元格，AMG 占十七个单元格，每个标志后紧接着 B。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-23/wordmarks.webp)\n\n在 [Width lab](https://litomore.github.io/terminal-font-aware-cell-widths/#width) 中，选择 AMG，并在 **2** 和 **Auto** 之间切换 **OSC 66 width**。观察 `B` 最终落在哪里。这个 WebAssembly 实验场会测量真实字体轮廓，并在浏览器中模拟这项提案。\n\n### 下一个词从哪里开始？\n\n让 Kitty 把 `B` 放到正确位置只解决了一半问题。如果应用想回过头去替换它呢？在我的测试中，`wcwidth()` 把 AMD 算成了一个单元格。应用因此提前六列开始写入，把标志擦掉了。\n\n我加入了一个实验性的 [Glyph Width Query](https://github.com/LitoMore/terminal-font-aware-cell-widths/blob/main/docs/GLYPH_WIDTH_QUERY.md)，让应用可以一次性向终端查询多个宽度。下面两张表使用相同的字体。唯一的区别在于，应用如何决定每个字符后面要补多少个空格。\n\n![应用在本地估算宽度时，珊瑚色分隔线会错位。使用终端回复后，薄荷色分隔线就能整齐对齐。下方只有采用查询到的宽度，NEW 才能在替换 END 时不擦掉 AMD。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-23/glyph-width-query.webp)\n\n你可以在 [Query](https://litomore.github.io/terminal-font-aware-cell-widths/#query) 中选择 AMD 并点击 **Redraw** 来重放这次编辑。依赖自身宽度估算的应用仍然可能出错。\n\n### 一艘引擎可替换的飞船\n\n既然一个字符可以跨越 64 列，为什么还要把飞船拆成更小的部件？我希望玩家能只打掉左侧引擎。\n\n![Starfall 的字形图用方框标出每个字符。顶部三行中，每行都是一个横跨 64 列的字形。六个青色方框组成左侧引擎，下方显示正常、受损和离线三种状态。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-23/starfall.webp)\n\n在 [Starfall](https://litomore.github.io/terminal-font-aware-cell-widths/#starfall) 中，穿过引擎的每一行使用五个字符，横跨 **4 + 10 + 17 + 19 + 14** 列。每行中的青色字符在每种受损状态下都宽十列。按 **E** 可以循环切换状态。引擎会变化，而船体保持不动。\n\n在[游戏](https://litomore.github.io/terminal-font-aware-cell-widths/#play)中，引擎被击中一次会让飞船减速，第二次则会使其停下。\n\n### 如果我直接告诉 Kitty 要占用多少个单元格呢？\n\n在我[发布这项提案](https://github.com/kovidgoyal/kitty/issues/11160)后，[Kovid Goyal 指出](https://github.com/kovidgoyal/kitty/issues/11160#issuecomment-7977884349)，通过 SSH 运行的程序可能永远看不到我本地的字体。即使宽度查询给出了正确答案，如果我更改字体，或在别处重放输出，答案也可能失效。知道如何询问的程序已经可以用 [OSC 66](https://sw.kovidgoyal.net/kitty/text-sizing-protocol/) 告诉 Kitty 要预留多少个单元格。\n\nKovid 建议随字体一起提供推荐宽度。我已经找到了存放这些数值的地方。在 [Simple Icons Code](https://github.com/simple-icons/simple-icons-font/pull/250) 中，每个半 em 算作一步。Go 的字形前进宽度是 3,000 个字体单位，而半 em 是 600。这样算下来就是五步。程序可以采用这个建议，按五列计算，并向 Kitty 发送 `w=5`。\n\n我把补丁放在一边，先做了一个[面向未修改 Kitty 的独立演示](https://github.com/LitoMore/terminal-font-provided-cell-widths)。在[新实验场](https://litomore.github.io/terminal-font-provided-cell-widths/#code)中，我把 Go 打印了两次，一次占两个单元格，一次占五个。下一个字符的位置从第 4 列移到了第 7 列。下面是我在 Kitty 中尝试擦除该字符时发生的情况。\n\n![在原版 Kitty 中，Go 占据第 2 到第 6 列。擦除第 3 列会移除标志并留下 B。擦除第 7 列会移除 B 并留下标志。竖线仍停在第 8 列。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-23/erase.webp)\n\n我给[字体构建](https://github.com/simple-icons/simple-icons-font/pull/250)加了一个可选的上限，以便适配 OSC 66 允许单行请求的七个单元格。使用 `SI_FONT_CODE_MAX_CELLS=7 npm run build` 后，Simple Icons 16.41.0 中的 145 个宽字形缩小到了可容纳的宽度。其他前进宽度保持不变。Code 默认不设上限。\n\n### 在 Zsh 中同样按五个单元格计数\n\n我发现了 [Powerlevel10k 作者的一条提示](https://github.com/romkatv/powerlevel10k/issues/2646#issuecomment-2068064146)，其中谈到 [Zsh 的 `%G`](https://zsh.sourceforge.io/Doc/Release/Prompt-Expansion.html#Visual-effects)。我用 [Powerlevel10k 的长度函数](https://github.com/romkatv/powerlevel10k/blob/00919c410b0b831044202028b0d77caa1a3a2f5a/internal/p10k.zsh#L305-L328)测试了下面这两个提示符字符串。\n\n```zsh\n$'A%{\\e]66;w=5;\\uEE86\\a%}B'     # 2 columns\n$'A%{\\e]66;w=5;\\uEE86\\a%5G%}B'  # 7 columns\n```\n\n这两个字符串为 Kitty 展开后得到完全相同的字节。添加 `%5G` 后，Zsh 会把 A 和 B 之间的五列计入长度。我还需要在实际运行的 Powerlevel10k 提示符中测试编辑和命令换行。\n\n### 同一个 Ratatui 组件，在 Kitty 和浏览器中运行\n\n当我把一个长标志换成短标志时，原来的 `B` 会怎样？我回到那个字体感知项目，构建了[一个 Ratatui 组件](https://github.com/LitoMore/terminal-font-aware-cell-widths/blob/95a4a98/ratatui/src/lib.rs)，在两种环境中尝试这种编辑。\n\n在 [WebAssembly 实验场](https://litomore.github.io/terminal-font-aware-cell-widths/#ratatui)中，**Font-Aware** 会测量 Simple Icons Fit 中 AMG 的轮廓。在 36 px 字号下，标志宽 364.32 px。按每个单元格 22 px 计算，向上取整为 17 个单元格。Canvas 会把标志绘制在第 2 到第 18 列，让 `B` 留在第 19 列。\n\n![在 Ratatui 实验场中，一个青绿色 AMG 字形在 A 和 B 之间横跨 17 个单元格。三个圆点标记了向第 1、2、19 列的写入。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-23/ratatui-web.webp)\n\n切换到 **Go** 并观察这些圆点。Ratatui 会在第 2 列写入 Go，把 `B` 移到第 7 列，并在第 19 列写入空格以擦除原来的 `B`。该组件使用 [`ForcedWidth`](https://docs.rs/ratatui-core/0.1.2/ratatui_core/buffer/enum.CellDiffOption.html#variant.ForcedWidth) 告知 Ratatui，Go 字符占据五个单元格。这样在重绘时，接下来的四个单元格就不会覆盖标志。应用仍然需要自己放置 `B`。\n\n我还在相同设置下用 **Simple Icons Code 7** 试了两次 AMG。可见轮廓占据六个单元格。切换到 **Font-Provided** 后，`B` 向右移动了一列，因为字体的前进宽度给出了七。改变字号时，这个计数保持不变。\n\n在[原版 Kitty](https://github.com/LitoMore/terminal-font-aware-cell-widths/blob/95a4a98/docs/RATATUI.md#ratatui-in-stock-kitty)中，`./demo.command --ratatui` 会用 Code 7 运行该组件。对于 Go，应用会通过 OSC 66 发送 `w=5`。按 **2** 将其压缩到两个单元格，按 **F** 恢复全部五个单元格。\n\n![Kitty 中的原生 Ratatui 演示在 A 和 B 之间显示 Go 标志。标尺把 B 放在第 7 列，读数显示 OSC 66 w=5。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-23/ratatui-kitty.webp)\n\n我是否也能通过 OSC 66 发送测量到的宽度？[该协议](https://sw.kovidgoyal.net/kitty/text-sizing-protocol/#the-escape-code)允许我在一行中请求最多七列。我[写下了一种可能的方法](https://github.com/LitoMore/terminal-font-aware-cell-widths/blob/95a4a98/docs/RATATUI.md#proposed-font-aware-mode-for-stock-kitty)，适用于知道显示字体和单元格大小的应用。在放置 `B` 之前先把测量宽度限制在上限内，这样一个占 17 个单元格的 AMG 会得到七个单元格，而 `B` 会落在第 9 列。这个做法在原生演示中目前仍只是一个设想。"
+      "keywordsEn": [
+        "Kitty",
+        "Ratatui",
+        "Simple Icons Font",
+        "cell widths"
+      ],
+      "keywordsZh": [
+        "Kitty",
+        "Ratatui",
+        "Simple Icons Font",
+        "单元格宽度"
+      ],
+      "projects": [
+        "simple-icons"
+      ],
+      "slug": "font-aware-terminal-cell-widths",
+      "bodyZh": "我从一个在终端里几乎辨认不出的标志开始。我修改了 Kitty，造了一艘引擎可替换的飞船，随后找到一种在原版 Kitty 中让 Go 标志占据五个单元格的方法。我还在 Kitty 中运行的 Ratatui 组件和浏览器里尝试了同样的五单元格布局。\n\n## 一个字符需要占用多少个单元格？\n\n在开发 [Simple Icons Font](https://github.com/simple-icons/simple-icons-font) 时，我不断遇到 AMD 和 AMG 带来的同一个问题。把这两个字标中的任何一个缩小到适配两个终端单元格，都会让它变得很小。我制作了 Simple Icons Fit，让字母可以保持高挑。有时我能看到完整的标志，但拖选经过它时，却仍然只高亮两个单元格。\n\n我构建了一个 [Kitty 原型](https://github.com/LitoMore/terminal-font-aware-cell-widths)，用来测量字形在当前字体中的宽度。在我的设置中，AMD 的宽度为 6.96 个单元格。Kitty 将其向上取整到七，并将标志居中。我可以选中这七个单元格中的任意部分，却仍然只复制出一个字符。\n\n![相同字体大小下，左侧的 AMD 和 AMG 缩小到适配两个单元格。右侧的 AMD 占七个单元格，AMG 占十七个单元格，每个标志后紧接着 B。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-23/wordmarks.webp)\n\n在 [Width lab](https://litomore.github.io/terminal-font-aware-cell-widths/#width) 中，选择 AMG，并在 **2** 和 **Auto** 之间切换 **OSC 66 width**。观察 `B` 最终落在哪里。这个 WebAssembly 实验场会测量真实字体轮廓，并在浏览器中模拟这项提案。\n\n### 下一个词从哪里开始？\n\n让 Kitty 把 `B` 放到正确位置只解决了一半问题。如果应用想回过头去替换它呢？在我的测试中，`wcwidth()` 把 AMD 算成了一个单元格。应用因此提前六列开始写入，把标志擦掉了。\n\n我加入了一个实验性的 [Glyph Width Query](https://github.com/LitoMore/terminal-font-aware-cell-widths/blob/main/docs/GLYPH_WIDTH_QUERY.md)，让应用可以一次性向终端查询多个宽度。下面两张表使用相同的字体。唯一的区别在于，应用如何决定每个字符后面要补多少个空格。\n\n![应用在本地估算宽度时，珊瑚色分隔线会错位。使用终端回复后，薄荷色分隔线就能整齐对齐。下方只有采用查询到的宽度，NEW 才能在替换 END 时不擦掉 AMD。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-23/glyph-width-query.webp)\n\n你可以在 [Query](https://litomore.github.io/terminal-font-aware-cell-widths/#query) 中选择 AMD 并点击 **Redraw** 来重放这次编辑。依赖自身宽度估算的应用仍然可能出错。\n\n### 一艘引擎可替换的飞船\n\n既然一个字符可以跨越 64 列，为什么还要把飞船拆成更小的部件？我希望玩家能只打掉左侧引擎。\n\n![Starfall 的字形图用方框标出每个字符。顶部三行中，每行都是一个横跨 64 列的字形。六个青色方框组成左侧引擎，下方显示正常、受损和离线三种状态。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-23/starfall.webp)\n\n在 [Starfall](https://litomore.github.io/terminal-font-aware-cell-widths/#starfall) 中，穿过引擎的每一行使用五个字符，横跨 **4 + 10 + 17 + 19 + 14** 列。每行中的青色字符在每种受损状态下都宽十列。按 **E** 可以循环切换状态。引擎会变化，而船体保持不动。\n\n在[游戏](https://litomore.github.io/terminal-font-aware-cell-widths/#play)中，引擎被击中一次会让飞船减速，第二次则会使其停下。\n\n### 如果我直接告诉 Kitty 要占用多少个单元格呢？\n\n在我[发布这项提案](https://github.com/kovidgoyal/kitty/issues/11160)后，[Kovid Goyal 指出](https://github.com/kovidgoyal/kitty/issues/11160#issuecomment-7977884349)，通过 SSH 运行的程序可能永远看不到我本地的字体。即使宽度查询给出了正确答案，如果我更改字体，或在别处重放输出，答案也可能失效。知道如何询问的程序已经可以用 [OSC 66](https://sw.kovidgoyal.net/kitty/text-sizing-protocol/) 告诉 Kitty 要预留多少个单元格。\n\nKovid 建议随字体一起提供推荐宽度。我已经找到了存放这些数值的地方。在 [Simple Icons Code](https://github.com/simple-icons/simple-icons-font/pull/250) 中，每个半 em 算作一步。Go 的字形前进宽度是 3,000 个字体单位，而半 em 是 600。这样算下来就是五步。程序可以采用这个建议，按五列计算，并向 Kitty 发送 `w=5`。\n\n我把补丁放在一边，先做了一个[面向未修改 Kitty 的独立演示](https://github.com/LitoMore/terminal-font-provided-cell-widths)。在[新实验场](https://litomore.github.io/terminal-font-provided-cell-widths/#code)中，我把 Go 打印了两次，一次占两个单元格，一次占五个。下一个字符的位置从第 4 列移到了第 7 列。下面是我在 Kitty 中尝试擦除该字符时发生的情况。\n\n![在原版 Kitty 中，Go 占据第 2 到第 6 列。擦除第 3 列会移除标志并留下 B。擦除第 7 列会移除 B 并留下标志。竖线仍停在第 8 列。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-23/erase.webp)\n\n我给[字体构建](https://github.com/simple-icons/simple-icons-font/pull/250)加了一个可选的上限，以便适配 OSC 66 允许单行请求的七个单元格。使用 `SI_FONT_CODE_MAX_CELLS=7 npm run build` 后，Simple Icons 16.41.0 中的 145 个宽字形缩小到了可容纳的宽度。其他前进宽度保持不变。Code 默认不设上限。\n\n### 在 Zsh 中同样按五个单元格计数\n\n我发现了 [Powerlevel10k 作者的一条提示](https://github.com/romkatv/powerlevel10k/issues/2646#issuecomment-2068064146)，其中谈到 [Zsh 的 `%G`](https://zsh.sourceforge.io/Doc/Release/Prompt-Expansion.html#Visual-effects)。我用 [Powerlevel10k 的长度函数](https://github.com/romkatv/powerlevel10k/blob/00919c410b0b831044202028b0d77caa1a3a2f5a/internal/p10k.zsh#L305-L328)测试了下面这两个提示符字符串。\n\n```zsh\n$'A%{\\e]66;w=5;\\uEE86\\a%}B'     # 2 columns\n$'A%{\\e]66;w=5;\\uEE86\\a%5G%}B'  # 7 columns\n```\n\n这两个字符串为 Kitty 展开后得到完全相同的字节。添加 `%5G` 后，Zsh 会把 A 和 B 之间的五列计入长度。我还需要在实际运行的 Powerlevel10k 提示符中测试编辑和命令换行。\n\n### 同一个 Ratatui 组件，在 Kitty 和浏览器中运行\n\n当我把一个长标志换成短标志时，原来的 `B` 会怎样？我回到那个字体感知项目，构建了[一个 Ratatui 组件](https://github.com/LitoMore/terminal-font-aware-cell-widths/blob/95a4a98/ratatui/src/lib.rs)，在两种环境中尝试这种编辑。\n\n在 [WebAssembly 实验场](https://litomore.github.io/terminal-font-aware-cell-widths/#ratatui)中，**Font-Aware** 会测量 Simple Icons Fit 中 AMG 的轮廓。在 36 px 字号下，标志宽 364.32 px。按每个单元格 22 px 计算，向上取整为 17 个单元格。Canvas 会把标志绘制在第 2 到第 18 列，让 `B` 留在第 19 列。\n\n![在 Ratatui 实验场中，一个青绿色 AMG 字形在 A 和 B 之间横跨 17 个单元格。三个圆点标记了向第 1、2、19 列的写入。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-23/ratatui-web.webp)\n\n切换到 **Go** 并观察这些圆点。Ratatui 会在第 2 列写入 Go，把 `B` 移到第 7 列，并在第 19 列写入空格以擦除原来的 `B`。该组件使用 [`ForcedWidth`](https://docs.rs/ratatui-core/0.1.2/ratatui_core/buffer/enum.CellDiffOption.html#variant.ForcedWidth) 告知 Ratatui，Go 字符占据五个单元格。这样在重绘时，接下来的四个单元格就不会覆盖标志。应用仍然需要自己放置 `B`。\n\n我还在相同设置下用 **Simple Icons Code 7** 试了两次 AMG。可见轮廓占据六个单元格。切换到 **Font-Provided** 后，`B` 向右移动了一列，因为字体的前进宽度给出了七。改变字号时，这个计数保持不变。\n\n在[原版 Kitty](https://github.com/LitoMore/terminal-font-aware-cell-widths/blob/95a4a98/docs/RATATUI.md#ratatui-in-stock-kitty)中，`./demo.command --ratatui` 会用 Code 7 运行该组件。对于 Go，应用会通过 OSC 66 发送 `w=5`。按 **2** 将其压缩到两个单元格，按 **F** 恢复全部五个单元格。\n\n![Kitty 中的原生 Ratatui 演示在 A 和 B 之间显示 Go 标志。标尺把 B 放在第 7 列，读数显示 OSC 66 w=5。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-23/ratatui-kitty.webp)\n\n我是否也能通过 OSC 66 发送测量到的宽度？[该协议](https://sw.kovidgoyal.net/kitty/text-sizing-protocol/#the-escape-code)允许我在一行中请求最多七列。我[写下了一种可能的方法](https://github.com/LitoMore/terminal-font-aware-cell-widths/blob/95a4a98/docs/RATATUI.md#proposed-font-aware-mode-for-stock-kitty)，适用于知道显示字体和单元格大小的应用。在放置 `B` 之前先把测量宽度限制在上限内，这样一个占 17 个单元格的 AMG 会得到七个单元格，而 `B` 会落在第 9 列。这个做法在原生演示中目前仍只是一个设想。",
+      "blockHashes": [
+        "ab214977d868951998e9b98f6fd6218fd09ee7004fab103ccffd9953bc8f9496",
+        "69dd369a59fd90ebabf5a2a331f13b7fd75fcecbca416196f3e5885261bfa97a",
+        "99bafc341fc6a68907259d273dd36a9a1d6ba2913aebe9257437a404a46fa6cd",
+        "428bfaa3f250dfa28542646363eedbe73a204bec747e74f22398ef19a1df4394",
+        "f62641b5a0189c1efadda0b04a8e9818930d25e21ea8dcab62304f77497ef054",
+        "84783ee35af2ca221e6d92f0b5b2b4ca27f826dc627a764946c6c40c1803464d",
+        "60b69b4a296fb2f50108b0b473acf8df8a739b88989f2bb20adde3ccde297069",
+        "579bc9a4920fdc9acef4f391c1788519a6c4e315beab08c59ddac2898989236f",
+        "8ce1ef59c4a1715b43550f666c5ccd43144f3a02e7c69e823508a0bb80e46b6f",
+        "014297a44c807967d858945e969cd40f07ecc79287a764e6759b648d7f5ad777",
+        "12b0579d69b3b35978661582783ab448a29d3c8e0256ae4a3db3eb5b2147acda",
+        "ad2dd024c03fe387838366efa7f5c77e1e72dbb89c7926c56b1f76d29b1bcd66",
+        "13b455d86bcedc8d3b577aab1371f6b950e10bba6f3811cb4ce3f4fe4d0e6d32",
+        "54a3a768f1ae0a5989ffdd6f88aa642442a9e6e811da05147271b9413f88b285",
+        "4a68d785e01763548c000988134e97e0875a566fe7325a305e200a7efcd99c57",
+        "320500459c300292fb164336dd1afeedd4e0c2332b448d2aeaddec10fa531a83",
+        "42579c664a9a7309c3feda3067b63fff7c35887a6c3370d73e67094a0a2ee81d",
+        "dbc7ce5bf767b70d7fba8cdb8229b87f386f6e67d54c6317a48beee04d4b3d84",
+        "47166e6d4ce174120465f5e3cb6d7985021866b3e08e664ea4297edd8cf8d05a",
+        "f8328893e0223a2fde1304d46dceb24c1204ae6a21aad57fa35bd11221ae5f65",
+        "f191ed187b01ddbc007ec2e2235e835d82eee1dbfd461e77a771e5d218c5c118",
+        "9d20266e0a77a4eb8cb2c703206c9c1fbf05aa72bd1df2291493aa8c5f7d50ab",
+        "17ac42fc5218b77513c7e70efac5dc5dde915ece9cf8bad2b0bff9fafaa096e1",
+        "9d26d98d0a00cdb1c3d9d9c312c41f2de1504152c835c9dcd443800a14d8b4e4",
+        "6c93f0d96db11195ab23101da51ff9a4b8d2fd6bfd52489338ea67ed237776e2",
+        "6643ebba67ef0ffc64baac71af1c632e5a34240a6cf898fb610c03673ca8e7cb",
+        "452547667afb9da59977d37996ff653295c81a5082dafbf5fe41eec07e7160fe",
+        "ec514284b56d152be121769f4b2a2060e0dcb8a1a6d93105cea3fbe23aa7f45e",
+        "f4b7712f005c832e6edbf2350f706aac35e1ac7c901078b7f2146d516b237ec9",
+        "c7f9d9ce240817227261ef58e8e4e078ef00b40328a80668f0453ce2e2d355a1",
+        "ef0572c1c66b683de0bc745c041dfec88bf413aad5813ff829e32d3d50143a11",
+        "2edf8846837971be41e97c727eb0c93d0b53b470cac0fdffd73501a0906d2086",
+        "f7eff7f9887d36c118514adf69a110bc6500f25f75317a3078c626c94b1cd259",
+        "1e0846fd806f18b2e570862732d79b8d37ec67c481d9e0a48d239cb5017a3c53",
+        "0d83b989f20463ee5fdf0b028caeae3fdafc285d06c1894640616f2629a9c405"
+      ]
     },
     "2026-12-22": {
       "sourceHash": "b5ab0951620d8c217b785ecfec21b52c22b2100c45484b011322807785e3b6f2",
@@ -70,23 +354,178 @@
       "titleZh": "Singlepath 0.0.7：按区域混合单色策略",
       "summaryEn": "Singlepath 0.0.7 lets one icon mix monochrome strategies by region, combining Cutout for the rocket window with Layered Gap to separate the flames. It also provides a web editor for selecting regions, an analysis API, and CLI conversion plans for tuning and replaying edits.",
       "summaryZh": "Singlepath 0.0.7 支持在一个图标中按区域混用单色策略，混合策略会为火箭舷窗使用镂空，并用分层留缝分开两束火焰。它还提供用于选择区域的网页编辑器、用于查找和配置区域的分析 API，以及用于调整和重放修改的 CLI 转换计划。",
-      "bodyZh": "昨天，我教 Singlepath 为一个图标挑选单色策略。今天，一对山峰和一轮太阳让我不禁思考：为什么整个图标非得共用同一种策略呢？\n\n## 给舷窗做镂空，给火焰留缝隙\n\n在这张山景图标里，一座山叠在另一座山上。我想沿着山脊留一条细缝，这样只用一种颜色也能看清两座山。在角落里，我还想把太阳的中心挖空。为什么不能同时做到呢？\n\n我制作了一枚名为 [Launch](https://github.com/LitoMore/singlepath/blob/v0.0.7/fixtures/launch.svg) 的原创火箭，用来展示 [Singlepath 0.0.7](https://github.com/LitoMore/singlepath/releases/tag/v0.0.7) 中的同样问题。请看圆形舷窗，以及黄色火焰与橙色火焰交接处的曲线。\n\n![原版火箭与四种单色转换效果。合并会丢失这两处细节。镂空会将舷窗挖空。留缝能把两束火焰分开，却会在实心舷窗周围留下一圈环。混合既让舷窗保持镂空，也让两束火焰彼此分开。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-22/launch-strategies.svg)\n\n我把 **混合** 放在最右边，这样你就能看出它从左边的预览中借鉴了什么。Singlepath 将火箭的四个彩色形状归为两个相连的区域。[自动选择会为 Launch 选用混合](https://github.com/LitoMore/singlepath/blob/v0.0.7/references/monochrome.md#combine-treatments-with-mixed)。镂空会把舷窗从箭体上挖空，分层留缝则沿着黄色火焰的边缘留出间隙。导出的 SVG 仍然只有一个 `<path>`。\n\n### 一个 SVG 有多少个区域？\n\n等我们讲到 API 时，我接下来想到的就是这个问题。如果有人把一份 SVG 交到我手上，我连里面有多少个形状都不知道，更不用说哪些形状应该归在一起了。\n\n在[网页编辑器](https://litomore.github.io/singlepath/)里，我可以点击 **编辑区域**，再点击任意一束火焰。两束火焰会一起高亮。这里我把间隙从 0.5 调宽到 0.8，没有改动舷窗。\n\n![Singlepath 将两束火焰一起高亮为区域 2。区域 1 使用镂空，区域 2 则使用间隙为 0.8 的分层留缝。结果中包含 16、24 和 32 像素的预览图。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-22/launch-editor.webp)\n\n[转换计划](https://github.com/LitoMore/singlepath/blob/v0.0.7/README.md#edit-a-conversion-plan)让我能在代码中做同样的修改。`analyze()` 会找出各个区域，并为每个区域建议一种策略。即使不知道区域编号，我也能把所有建议留缝处的间隙调宽。\n\n```js\nimport {analyze, convert, loadProfile} from 'singlepath';\n\nconst profile = loadProfile();\nconst plan = analyze(svg, profile);\n\nfor (const region of plan.regions) {\n  if (region.strategy === 'gap') {\n    region.gap = 0.8;\n  }\n}\n\nconst {output} = convert(svg, profile, {plan});\n```\n\n[命令行工具](https://github.com/LitoMore/singlepath/blob/v0.0.7/references/cli.md#edit-a-conversion-plan)可以把这份计划保存为 JSON，再在同一份 SVG 和配置档案上通过 `convert --plan` 重放它。"
+      "keywordsEn": [
+        "Singlepath",
+        "SVG",
+        "monochrome icons",
+        "region editor"
+      ],
+      "keywordsZh": [
+        "Singlepath",
+        "SVG",
+        "单色图标",
+        "区域编辑器"
+      ],
+      "projects": [
+        "singlepath"
+      ],
+      "slug": "singlepath-mixed-monochrome-strategies",
+      "bodyZh": "昨天，我教 Singlepath 为一个图标挑选单色策略。今天，一对山峰和一轮太阳让我不禁思考：为什么整个图标非得共用同一种策略呢？\n\n## 给舷窗做镂空，给火焰留缝隙\n\n在这张山景图标里，一座山叠在另一座山上。我想沿着山脊留一条细缝，这样只用一种颜色也能看清两座山。在角落里，我还想把太阳的中心挖空。为什么不能同时做到呢？\n\n我制作了一枚名为 [Launch](https://github.com/LitoMore/singlepath/blob/v0.0.7/fixtures/launch.svg) 的原创火箭，用来展示 [Singlepath 0.0.7](https://github.com/LitoMore/singlepath/releases/tag/v0.0.7) 中的同样问题。请看圆形舷窗，以及黄色火焰与橙色火焰交接处的曲线。\n\n![原版火箭与四种单色转换效果。合并会丢失这两处细节。镂空会将舷窗挖空。留缝能把两束火焰分开，却会在实心舷窗周围留下一圈环。混合既让舷窗保持镂空，也让两束火焰彼此分开。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-22/launch-strategies.svg)\n\n我把 **混合** 放在最右边，这样你就能看出它从左边的预览中借鉴了什么。Singlepath 将火箭的四个彩色形状归为两个相连的区域。[自动选择会为 Launch 选用混合](https://github.com/LitoMore/singlepath/blob/v0.0.7/references/monochrome.md#combine-treatments-with-mixed)。镂空会把舷窗从箭体上挖空，分层留缝则沿着黄色火焰的边缘留出间隙。导出的 SVG 仍然只有一个 `<path>`。\n\n### 一个 SVG 有多少个区域？\n\n等我们讲到 API 时，我接下来想到的就是这个问题。如果有人把一份 SVG 交到我手上，我连里面有多少个形状都不知道，更不用说哪些形状应该归在一起了。\n\n在[网页编辑器](https://litomore.github.io/singlepath/)里，我可以点击 **编辑区域**，再点击任意一束火焰。两束火焰会一起高亮。这里我把间隙从 0.5 调宽到 0.8，没有改动舷窗。\n\n![Singlepath 将两束火焰一起高亮为区域 2。区域 1 使用镂空，区域 2 则使用间隙为 0.8 的分层留缝。结果中包含 16、24 和 32 像素的预览图。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-22/launch-editor.webp)\n\n[转换计划](https://github.com/LitoMore/singlepath/blob/v0.0.7/README.md#edit-a-conversion-plan)让我能在代码中做同样的修改。`analyze()` 会找出各个区域，并为每个区域建议一种策略。即使不知道区域编号，我也能把所有建议留缝处的间隙调宽。\n\n```js\nimport {analyze, convert, loadProfile} from 'singlepath';\n\nconst profile = loadProfile();\nconst plan = analyze(svg, profile);\n\nfor (const region of plan.regions) {\n  if (region.strategy === 'gap') {\n    region.gap = 0.8;\n  }\n}\n\nconst {output} = convert(svg, profile, {plan});\n```\n\n[命令行工具](https://github.com/LitoMore/singlepath/blob/v0.0.7/references/cli.md#edit-a-conversion-plan)可以把这份计划保存为 JSON，再在同一份 SVG 和配置档案上通过 `convert --plan` 重放它。",
+      "blockHashes": [
+        "8eeaa6dc99abf3b4194015e0312d58b5fc3f98475a5abc748572bac381cc9432",
+        "566a248131b4f56d5eacf0cfc36b7a822fa88f07a14393c71b12de406f537764",
+        "99931a92c9f4c398590274ac118ee3e4e6228b2ff10a85c9292a96cae0544a98",
+        "00f9811fe1205939ebae432721b073469ce85f1012d869ef06b7826730d8e5f0",
+        "9867e0b00c7f59f049db8c32e862daf345aff73966582316152383bbb46e95af",
+        "fd60abb4af866784bdb1819f5450feb74ccb2c4eff7bb5a95ce3296459b4be8f",
+        "cc55ec2c0a70b610621dedb7a8b374fcd726467fcaa26623085d6b76bec41057",
+        "274dd2ffa74e76ec022c168ac0b388a1f8ca1014b300df0ebded3761c99f6b03",
+        "52a61e476255ddb46ef41a162126e97e955efbab9d3eddb1040772bbb17f0c8d",
+        "d2128cb4b92b0937d2bf9722b78b904dc79d8c61d3acedf8d2ec1b728e61e3e0",
+        "9721a9ca2c0a3081b009776a69ce35b7a81218af281c130cf5aa503ae7161604",
+        "77dd4beed14704ff6afced4349dfdfc8797fb4683b390d10fd456b8726def9bf",
+        "148c200db4fde82a1094119a33cb70e893b9b77e19e8b2d9185019b4eb34fa40"
+      ]
     },
     "2026-12-21": {
       "sourceHash": "7ff00db8a15c3482982602022174198f9abaf53588729f64dbfacdf446da1a33",
-      "titleEn": "Splitting SVG paths and choosing monochrome strategies in Singlepath, and adding Antigravity to Agent Discord Presence",
-      "titleZh": "在 Singlepath 中拆分 SVG 路径并选择单色策略，同时为 Agent Discord Presence 加入 Antigravity 支持",
-      "summaryEn": "I compared three SVG path splitters on 3,478 Simple Icons and shipped Singlepath 0.0.5 with resvg and Canvas options through one import, cutting a Vite browser bundle from 1,648 KB to 211 KB; I then made automatic monochrome strategy selection the default in Singlepath 0.0.6, fixed uneven gaps around curves, and updated area ordering, while leaving custom resvg builds as experiments. I also added Antigravity lifecycle-hook support to Agent Discord Presence and adapted one logo across its six desktop skins; simulated events passed, but a live Discord conversation is still untested.",
-      "summaryZh": "我对比了三种 SVG 路径拆分器在 3,478 个 Simple Icons 图标上的表现，并在 Singlepath 0.0.5 中通过同一个导入入口提供 resvg 和 Canvas 两种方案，使一次 Vite 浏览器构建的包体积从 1,648 KB 降至 211 KB；随后我在 Singlepath 0.0.6 中把自动选择单色策略设为默认，修复了曲线周围缝隙不均匀的问题，并更新了区域排序，自定义 resvg 构建则仍留作实验。我还为 Agent Discord Presence 加入了 Antigravity 生命周期钩子支持，并将同一图标适配到它的六款桌面皮肤；模拟事件测试已通过，但尚未测试接入 Discord 的实际对话。",
-      "bodyZh": "我尝试用三种方法拆分一个方形边框，分别得到了实心方块、空数组和边框。这项实验让 Singlepath 的浏览器端打包体积进一步缩小。后来，我让 Singlepath 能够自行决定如何把多色图标转换成一条单色路径。我还为 Agent Discord Presence 加入了 Google Antigravity 支持，并尝试把它的图标用在六款桌面皮肤上。\n\n## 在 Singlepath 中拆分 SVG 路径并选择单色策略\n\n我先比较了 Singlepath 的 `splitAreas` 与 [svg-path-areas-splitter](https://github.com/cscnk52/svg-path-areas-splitter)。npm 包和 GitHub 上的源码版本都标着 `0.1.1`。我让它们分别处理同样两个同心正方形。孔洞去哪了？\n\n![npm 版本填满了正方形，却丢掉了领结形路径。GitHub 版本丢掉了方形边框，但将领结形路径完整保留。Singlepath 保留了孔洞，并把领结形路径拆成两个三角形。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-21/split-examples.svg)\n\n*我把每个函数返回的路径分别画了出来，并为每条路径分配一种颜色。虚线框表示空数组。*\n\n在默认的非零填充规则下，[npm 版本](https://unpkg.com/svg-path-areas-splitter@0.1.1/dist/index.js) 会保留有向面积为正的轮廓，因此丢掉了内侧正方形。[GitHub 版本](https://github.com/cscnk52/svg-path-areas-splitter/blob/339a8f95f246e7d84a84b28db89767cf0e8d0750/src/index.ts#L9-L31)会取每个轮廓的平均点，判断它是否被包含在另一个轮廓中。两个平均点都落在两个正方形内部，所以两个正方形都不会被当作外部轮廓。[Singlepath](https://github.com/LitoMore/singlepath/blob/v0.0.5/scripts/winding.ts#L112-L142) 则从大轮廓处理到小轮廓，把孔洞和包围它的形状保留在一起。\n\n### 3,478 个图标会怎样？\n\n我在 Node.js 中让这三种方法分别处理同一批 [Simple Icons 路径](https://github.com/LitoMore/simple-icons/tree/766af85d8bcd73bb8072e7642243dbbe646428e9/icons)。我把每个返回的路径分别绘制到一张 512 × 512 的图像上，再用 resvg 与原图比较。所谓匹配，是指[相对 alpha 差异](https://github.com/LitoMore/singlepath/blob/v0.0.5/scripts/alpha.ts)不超过 0.5%。\n\n| 拆分器 | 调用耗时中位数 | 匹配 | 空结果 | 超过 0.5% | 触发 `Review` |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| npm 0.1.1 | 0.27 ms | 344 | 882 | 2,252 | 0 |\n| GitHub 339a8f9 | 0.30 ms | 2,170 | 837 | 471 | 0 |\n| Singlepath 0.0.5 | 1.63 ms | 3,469 | 0 | 0 | 9 |\n\n这些耗时不包括我之后做的比较。Singlepath 的 1.63 ms 中有一部分用于自我校验，它还暂扣了九个结果以供复核。\n\n领结形路径说明了像素检查会漏掉什么。一条紫色路径和两个三角形覆盖的像素相同，但只有拆成三角形，我才能分别给两半重新上色。在 GitHub 版本和 Singlepath 都匹配的 2,168 个图标中，**有 370 个返回的路径数量不同**。\n\n### 浏览器能替我们检查轮廓吗？\n\n在浏览器中，PathKit 负责处理几何图形，resvg 负责检查轮廓。我尝试用一个返回原始像素的小型 Rust 封装来构建 [resvg](https://github.com/thx/resvg-js/blob/v2.6.2/Cargo.toml#L41-L61)，并去掉了文字排版和位图解码器。图标仍与原版渲染器逐像素一致。这引出了一个关于 SVG 文字的问题：`<title>` 用于标注图标，而可见的 `<text>` 则需要字体和排版。Singlepath 目前[要求提供已转为轮廓的图形](https://github.com/LitoMore/singlepath/blob/v0.0.5/SKILL.md#decisions-that-need-a-person)。我把这些自定义构建留作实验。\n\n在下一轮测试中，我先用 PathKit 把每个图标拆分一次，然后把相同的路径交给 Chrome 中的五种渲染器。我记录了绘制两张图像并读取其像素的耗时。体积一列只统计渲染器经过 gzip 压缩的 WebAssembly。每个版本仍然都使用 PathKit。\n\n| 渲染器 | 额外 WASM | 每对耗时中位数 | 超过 0.5% |\n| --- | ---: | ---: | ---: |\n| 原版 resvg | 950 KB | 2.50 ms | 10 |\n| 自定义 resvg（`opt-level = \"s\"`） | 327 KB | 2.07 ms | 10 |\n| 自定义 resvg（`opt-level = \"z\"`） | 279 KB | 2.90 ms | 10 |\n| 使用 `Path2D` 的 Canvas | 0 KB | 0.95 ms | 47 |\n| 将 SVG 解码为图像后绘制到 Canvas | 0 KB | 4.73 ms | 47 |\n\n与 Node.js 中的九个案例相比，resvg 在浏览器中多标出了一个图标：wallabag。我把浏览器中得到的相同路径带到 Firefox，在那里 Canvas 标出了 13 个图标。下面是 Chrome 中所有 47 个超过阈值的图标，按哪些渲染器的结果一致分组。\n\n![十个图标在 resvg 以及两个浏览器中均超过阈值。Coca-Cola、Instructables 和 Max Planck 只在两个浏览器中超过阈值。另有 34 个只在 Chrome 中超过阈值。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-21/review-icons.svg)\n\n我想知道 Retina 显示器会不会改变结果。在 Chrome 中，1×、2× 和 3× 缩放得到的像素完全相同。[离屏检查](https://github.com/LitoMore/singlepath/blob/v0.0.5/scripts/area-geometry.ts#L7-L28)始终按 512 × 512 绘制。即使尺寸固定，浏览器的抗锯齿处理也会造成差异。\n\n### 一个导入入口，两种结果检查方式\n\n我在 [Singlepath 0.0.5](https://github.com/LitoMore/singlepath/releases/tag/v0.0.5) 中发布了这两个选项。Node.js 和浏览器现在都从 `singlepath` 导入。我停用了 `singlepath/browser`。原有的 `splitAreas` 仍使用 resvg。新增的 [`splitAreasCanvas`](https://github.com/LitoMore/singlepath/blob/v0.0.5/references/specification.md#splitting-and-ordering-areas) 在浏览器中使用 `OffscreenCanvas`，在 Node.js 中使用 `@napi-rs/canvas`。\n\n```js\nimport {splitAreasCanvas} from 'singlepath';\n\nconst [top, bottom] = splitAreasCanvas('M0 0L24 24H0L24 0Z');\n```\n\n在一次 Vite 生产构建中，只切换这一处导入，就能让 tree shaking 移除 resvg。经 gzip 压缩的包体积从 **1,648 KB 降至 211 KB**。加入 `convert` 后又回到了 1,662 KB。这也解释了为什么我让[网页编辑器](https://litomore.github.io/singlepath/)继续使用 `splitAreas`：它本来就需要 resvg 来完成转换。\n\n### 移动一个圆会发生什么变化？\n\n我希望 Singlepath 能判断何时合并图形、何时镂空、何时留缝。在[策略选择的工作原理](https://litomore.github.io/singlepath/#how-strategy-selection-works)中，选择 **移动形状**，然后把橙色圆拖进蓝色正方形。颜色和大小保持不变，但结果会变化两次。\n\n![正方形和圆形处于三种位置的示意图，下方是对应的单色结果。合并会让两个形状保持独立。当两者重叠时，分层留缝会从正方形上切出一道窄弧。当圆形完全位于正方形内部时，镂空会留下一个圆孔。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-21/strategy-selection.svg)\n\n*下面一行展示的是 Singlepath 实际返回的路径。请看中间的圆：它的边缘依然保持圆形，因为整道缝隙都是从它后面的正方形上让出来的。*\n\n在中间的例子里，如果用合并，会遮住圆的一部分；如果用镂空，则会在正方形上留下一个缺口。Singlepath 会[为各个候选方案评分](https://github.com/LitoMore/singlepath/blob/v0.0.6/references/monochrome.md#automatic-selection)，依据包括共享边、重叠程度，以及边界在 16 px 和 24 px 下有多清晰。这里分层留缝得了 86 分，而从两个形状各取一半缝隙的居中留缝得了 76 分。\n\n我在 [Singlepath 0.0.6](https://github.com/LitoMore/singlepath/tree/v0.0.6) 中把 **自动选择策略** 设为了默认。此前，多色 SVG 可能会让命令行中的 `convert` 以退出码 2 中止，或在 API 中抛出 `Review` 异常。现在，`singlepath convert mark.svg -o icon.svg` 会选择一种策略并写出文件。即使置信度较低的选择也能成功，所以我把原因和置信度写进了[转换报告](https://github.com/LitoMore/singlepath/blob/v0.0.6/references/cli.md#choose-a-treatment-automatically)。在编辑器中，点击预览即可覆盖这一选择。\n\n我还[修复了曲线周围缝隙不均匀的问题](https://github.com/LitoMore/singlepath/commit/d3a94add2761ecdcd5169b5c6a7e9f88afc5248c)。测试分别采用分层和居中两种方式，在 0.1、0.3 和 0.6 个单位的缝隙宽度下，沿同心圆整圈进行测量。\n\n### 哪些圆点应该归在一起？\n\n思考封闭图形让我又回到了拆分功能上。如果一个边框里有多个孔洞，而且每个孔洞里都有圆点，我希望先把一个孔洞里的圆点编号完，再去处理下一个孔洞。现在两个拆分器都会[先对孔洞排序](https://github.com/LitoMore/singlepath/blob/v0.0.6/references/area-order.md#which-points-are-sorted-together)，再分别对每个孔洞内部的圆点排序。孔洞可以按阅读顺序排列，而其中一个孔洞内部的圆点则按顺时针排列。\n\n## Discord 中的 Antigravity 活动状态\n\n我之前没用过 Antigravity，所以先从它的[生命周期钩子](https://antigravity.google/docs/hooks/)入手。一个小型插件原型通过了 Antigravity 自带的校验器，并向本地 Presence 服务发送了示例事件。我决定把[这项支持直接做进应用](https://github.com/LitoMore/agent-discord-presence/commit/4b18609ac9e6fa36bc460b6ca9b3fe315a187e61)。在 macOS 和 Linux 上，运行 `adp setup antigravity --profile recommended` 会为 App、CLI 和 IDE 配置这些钩子。\n\n有一个细节对 Discord 状态很重要。Antigravity 可能在后台命令仍在运行时发送 `Stop` 事件。当 `fullyIdle` 为 false 时，Presence 会继续显示 Working 状态。每个对话都有自己的状态；当 Antigravity 指明父对话时，适配器会忽略子代理事件。\n\n原生钩子不包含最终回复，因此这个[集成](https://github.com/LitoMore/agent-discord-presence/blob/4b18609ac9e6fa36bc460b6ca9b3fe315a187e61/USAGE.md#antigravity)会跳过自动摘要，也不会改动对话记录。我用模拟事件和真实的本地服务测试了状态变化，但还没有在连接 Discord 的情况下测试过实际的 Antigravity 对话。\n\n### 一个图标，六款皮肤\n\n我想看看[昨天的皮肤](2026-12-20.md#desktop-skins-for-agent-discord-presence)是否每一款都需要单独的美术素材。Classic 使用全彩图标，Pocket pager 则为它的 LCD 手绘了一个 16 × 16 的版本。其余四款皮肤会从同一个轮廓[渲染各自的视觉效果](https://github.com/LitoMore/agent-discord-presence/blob/4b18609ac9e6fa36bc460b6ca9b3fe315a187e61/apps/desktop/skin_marks.go)。Canopy FM 把它变成金色徽标，Signal desk 则把它放进一个刻度盘里。\n\n![六个菜单栏面板，分别显示 Canopy FM、Classic、Laser pop、Orbital radio、Pocket pager 和 Signal desk 中选中 Antigravity 的状态。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-21/antigravity-skins.png)\n\n*每个面板中我都使用了同样的三个示例会话。较窄的显示区域会截短“Coding with Antigravity”，但在会话列表中仍能看到完整的智能体名称。*"
+      "titleEn": "Singlepath SVG splitting and Antigravity on Discord",
+      "titleZh": "Singlepath 的 SVG 路径拆分与 Discord 的 Antigravity 集成",
+      "summaryEn": "I compared SVG splitters on 3,478 icons and made monochrome selection automatic in Singlepath. I also tested Antigravity hooks with simulated Discord activity.",
+      "summaryZh": "我用 3,478 个图标对比 SVG 路径拆分器，并让 Singlepath 默认自动选择单色策略。我还为 Agent Discord Presence 加入了 Antigravity 支持，目前只用模拟事件做过测试。",
+      "keywordsEn": [
+        "Singlepath",
+        "SVG",
+        "Antigravity",
+        "path splitting"
+      ],
+      "keywordsZh": [
+        "Singlepath",
+        "SVG",
+        "Antigravity",
+        "路径拆分"
+      ],
+      "projects": [
+        "singlepath",
+        "agent-discord-presence"
+      ],
+      "slug": "singlepath-svg-path-splitting",
+      "bodyZh": "我尝试用三种方法拆分一个方形边框，分别得到了实心方块、空数组和边框。这项实验让 Singlepath 的浏览器端打包体积进一步缩小。后来，我让 Singlepath 能够自行决定如何把多色图标转换成一条单色路径。我还为 Agent Discord Presence 加入了 Google Antigravity 支持，并尝试把它的图标用在六款桌面皮肤上。\n\n## 在 Singlepath 中拆分 SVG 路径并选择单色策略\n\n我先比较了 Singlepath 的 `splitAreas` 与 [svg-path-areas-splitter](https://github.com/cscnk52/svg-path-areas-splitter)。npm 包和 GitHub 上的源码版本都标着 `0.1.1`。我让它们分别处理同样两个同心正方形。孔洞去哪了？\n\n![npm 版本填满了正方形，却丢掉了领结形路径。GitHub 版本丢掉了方形边框，但将领结形路径完整保留。Singlepath 保留了孔洞，并把领结形路径拆成两个三角形。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-21/split-examples.svg)\n\n*我把每个函数返回的路径分别画了出来，并为每条路径分配一种颜色。虚线框表示空数组。*\n\n在默认的非零填充规则下，[npm 版本](https://unpkg.com/svg-path-areas-splitter@0.1.1/dist/index.js) 会保留有向面积为正的轮廓，因此丢掉了内侧正方形。[GitHub 版本](https://github.com/cscnk52/svg-path-areas-splitter/blob/339a8f95f246e7d84a84b28db89767cf0e8d0750/src/index.ts#L9-L31)会取每个轮廓的平均点，判断它是否被包含在另一个轮廓中。两个平均点都落在两个正方形内部，所以两个正方形都不会被当作外部轮廓。[Singlepath](https://github.com/LitoMore/singlepath/blob/v0.0.5/scripts/winding.ts#L112-L142) 则从大轮廓处理到小轮廓，把孔洞和包围它的形状保留在一起。\n\n### 3,478 个图标会怎样？\n\n我在 Node.js 中让这三种方法分别处理同一批 [Simple Icons 路径](https://github.com/LitoMore/simple-icons/tree/766af85d8bcd73bb8072e7642243dbbe646428e9/icons)。我把每个返回的路径分别绘制到一张 512 × 512 的图像上，再用 resvg 与原图比较。所谓匹配，是指[相对 alpha 差异](https://github.com/LitoMore/singlepath/blob/v0.0.5/scripts/alpha.ts)不超过 0.5%。\n\n| 拆分器 | 调用耗时中位数 | 匹配 | 空结果 | 超过 0.5% | 触发 `Review` |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| npm 0.1.1 | 0.27 ms | 344 | 882 | 2,252 | 0 |\n| GitHub 339a8f9 | 0.30 ms | 2,170 | 837 | 471 | 0 |\n| Singlepath 0.0.5 | 1.63 ms | 3,469 | 0 | 0 | 9 |\n\n这些耗时不包括我之后做的比较。Singlepath 的 1.63 ms 中有一部分用于自我校验，它还暂扣了九个结果以供复核。\n\n领结形路径说明了像素检查会漏掉什么。一条紫色路径和两个三角形覆盖的像素相同，但只有拆成三角形，我才能分别给两半重新上色。在 GitHub 版本和 Singlepath 都匹配的 2,168 个图标中，**有 370 个返回的路径数量不同**。\n\n### 浏览器能替我们检查轮廓吗？\n\n在浏览器中，PathKit 负责处理几何图形，resvg 负责检查轮廓。我尝试用一个返回原始像素的小型 Rust 封装来构建 [resvg](https://github.com/thx/resvg-js/blob/v2.6.2/Cargo.toml#L41-L61)，并去掉了文字排版和位图解码器。图标仍与原版渲染器逐像素一致。这引出了一个关于 SVG 文字的问题：`<title>` 用于标注图标，而可见的 `<text>` 则需要字体和排版。Singlepath 目前[要求提供已转为轮廓的图形](https://github.com/LitoMore/singlepath/blob/v0.0.5/SKILL.md#decisions-that-need-a-person)。我把这些自定义构建留作实验。\n\n在下一轮测试中，我先用 PathKit 把每个图标拆分一次，然后把相同的路径交给 Chrome 中的五种渲染器。我记录了绘制两张图像并读取其像素的耗时。体积一列只统计渲染器经过 gzip 压缩的 WebAssembly。每个版本仍然都使用 PathKit。\n\n| 渲染器 | 额外 WASM | 每对耗时中位数 | 超过 0.5% |\n| --- | ---: | ---: | ---: |\n| 原版 resvg | 950 KB | 2.50 ms | 10 |\n| 自定义 resvg（`opt-level = \"s\"`） | 327 KB | 2.07 ms | 10 |\n| 自定义 resvg（`opt-level = \"z\"`） | 279 KB | 2.90 ms | 10 |\n| 使用 `Path2D` 的 Canvas | 0 KB | 0.95 ms | 47 |\n| 将 SVG 解码为图像后绘制到 Canvas | 0 KB | 4.73 ms | 47 |\n\n与 Node.js 中的九个案例相比，resvg 在浏览器中多标出了一个图标：wallabag。我把浏览器中得到的相同路径带到 Firefox，在那里 Canvas 标出了 13 个图标。下面是 Chrome 中所有 47 个超过阈值的图标，按哪些渲染器的结果一致分组。\n\n![十个图标在 resvg 以及两个浏览器中均超过阈值。Coca-Cola、Instructables 和 Max Planck 只在两个浏览器中超过阈值。另有 34 个只在 Chrome 中超过阈值。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-21/review-icons.svg)\n\n我想知道 Retina 显示器会不会改变结果。在 Chrome 中，1×、2× 和 3× 缩放得到的像素完全相同。[离屏检查](https://github.com/LitoMore/singlepath/blob/v0.0.5/scripts/area-geometry.ts#L7-L28)始终按 512 × 512 绘制。即使尺寸固定，浏览器的抗锯齿处理也会造成差异。\n\n### 一个导入入口，两种结果检查方式\n\n我在 [Singlepath 0.0.5](https://github.com/LitoMore/singlepath/releases/tag/v0.0.5) 中发布了这两个选项。Node.js 和浏览器现在都从 `singlepath` 导入。我停用了 `singlepath/browser`。原有的 `splitAreas` 仍使用 resvg。新增的 [`splitAreasCanvas`](https://github.com/LitoMore/singlepath/blob/v0.0.5/references/specification.md#splitting-and-ordering-areas) 在浏览器中使用 `OffscreenCanvas`，在 Node.js 中使用 `@napi-rs/canvas`。\n\n```js\nimport {splitAreasCanvas} from 'singlepath';\n\nconst [top, bottom] = splitAreasCanvas('M0 0L24 24H0L24 0Z');\n```\n\n在一次 Vite 生产构建中，只切换这一处导入，就能让 tree shaking 移除 resvg。经 gzip 压缩的包体积从 **1,648 KB 降至 211 KB**。加入 `convert` 后又回到了 1,662 KB。这也解释了为什么我让[网页编辑器](https://litomore.github.io/singlepath/)继续使用 `splitAreas`：它本来就需要 resvg 来完成转换。\n\n### 移动一个圆会发生什么变化？\n\n我希望 Singlepath 能判断何时合并图形、何时镂空、何时留缝。在[策略选择的工作原理](https://litomore.github.io/singlepath/#how-strategy-selection-works)中，选择 **移动形状**，然后把橙色圆拖进蓝色正方形。颜色和大小保持不变，但结果会变化两次。\n\n![正方形和圆形处于三种位置的示意图，下方是对应的单色结果。合并会让两个形状保持独立。当两者重叠时，分层留缝会从正方形上切出一道窄弧。当圆形完全位于正方形内部时，镂空会留下一个圆孔。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-21/strategy-selection.svg)\n\n*下面一行展示的是 Singlepath 实际返回的路径。请看中间的圆：它的边缘依然保持圆形，因为整道缝隙都是从它后面的正方形上让出来的。*\n\n在中间的例子里，如果用合并，会遮住圆的一部分；如果用镂空，则会在正方形上留下一个缺口。Singlepath 会[为各个候选方案评分](https://github.com/LitoMore/singlepath/blob/v0.0.6/references/monochrome.md#automatic-selection)，依据包括共享边、重叠程度，以及边界在 16 px 和 24 px 下有多清晰。这里分层留缝得了 86 分，而从两个形状各取一半缝隙的居中留缝得了 76 分。\n\n我在 [Singlepath 0.0.6](https://github.com/LitoMore/singlepath/tree/v0.0.6) 中把 **自动选择策略** 设为了默认。此前，多色 SVG 可能会让命令行中的 `convert` 以退出码 2 中止，或在 API 中抛出 `Review` 异常。现在，`singlepath convert mark.svg -o icon.svg` 会选择一种策略并写出文件。即使置信度较低的选择也能成功，所以我把原因和置信度写进了[转换报告](https://github.com/LitoMore/singlepath/blob/v0.0.6/references/cli.md#choose-a-treatment-automatically)。在编辑器中，点击预览即可覆盖这一选择。\n\n我还[修复了曲线周围缝隙不均匀的问题](https://github.com/LitoMore/singlepath/commit/d3a94add2761ecdcd5169b5c6a7e9f88afc5248c)。测试分别采用分层和居中两种方式，在 0.1、0.3 和 0.6 个单位的缝隙宽度下，沿同心圆整圈进行测量。\n\n### 哪些圆点应该归在一起？\n\n思考封闭图形让我又回到了拆分功能上。如果一个边框里有多个孔洞，而且每个孔洞里都有圆点，我希望先把一个孔洞里的圆点编号完，再去处理下一个孔洞。现在两个拆分器都会[先对孔洞排序](https://github.com/LitoMore/singlepath/blob/v0.0.6/references/area-order.md#which-points-are-sorted-together)，再分别对每个孔洞内部的圆点排序。孔洞可以按阅读顺序排列，而其中一个孔洞内部的圆点则按顺时针排列。\n\n## Discord 中的 Antigravity 活动状态\n\n我之前没用过 Antigravity，所以先从它的[生命周期钩子](https://antigravity.google/docs/hooks/)入手。一个小型插件原型通过了 Antigravity 自带的校验器，并向本地 Presence 服务发送了示例事件。我决定把[这项支持直接做进应用](https://github.com/LitoMore/agent-discord-presence/commit/4b18609ac9e6fa36bc460b6ca9b3fe315a187e61)。在 macOS 和 Linux 上，运行 `adp setup antigravity --profile recommended` 会为 App、CLI 和 IDE 配置这些钩子。\n\n有一个细节对 Discord 状态很重要。Antigravity 可能在后台命令仍在运行时发送 `Stop` 事件。当 `fullyIdle` 为 false 时，Presence 会继续显示 Working 状态。每个对话都有自己的状态；当 Antigravity 指明父对话时，适配器会忽略子代理事件。\n\n原生钩子不包含最终回复，因此这个[集成](https://github.com/LitoMore/agent-discord-presence/blob/4b18609ac9e6fa36bc460b6ca9b3fe315a187e61/USAGE.md#antigravity)会跳过自动摘要，也不会改动对话记录。我用模拟事件和真实的本地服务测试了状态变化，但还没有在连接 Discord 的情况下测试过实际的 Antigravity 对话。\n\n### 一个图标，六款皮肤\n\n我想看看[昨天的皮肤](2026-12-20.md#desktop-skins-for-agent-discord-presence)是否每一款都需要单独的美术素材。Classic 使用全彩图标，Pocket pager 则为它的 LCD 手绘了一个 16 × 16 的版本。其余四款皮肤会从同一个轮廓[渲染各自的视觉效果](https://github.com/LitoMore/agent-discord-presence/blob/4b18609ac9e6fa36bc460b6ca9b3fe315a187e61/apps/desktop/skin_marks.go)。Canopy FM 把它变成金色徽标，Signal desk 则把它放进一个刻度盘里。\n\n![六个菜单栏面板，分别显示 Canopy FM、Classic、Laser pop、Orbital radio、Pocket pager 和 Signal desk 中选中 Antigravity 的状态。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-21/antigravity-skins.png)\n\n*每个面板中我都使用了同样的三个示例会话。较窄的显示区域会截短“Coding with Antigravity”，但在会话列表中仍能看到完整的智能体名称。*",
+      "blockHashes": [
+        "91979b7f39100d7549a16840ece5fa1f2ff6c5df0f227a1a9e3470decb792330",
+        "1dbc62aa26f255e689bf97c86061f42c5783ef7660b1711d20ce3f4f756e6854",
+        "bfaaccfaedd396aab24057282fb65b49f81687c313e2feff0843475d61e6db4e",
+        "1b4407d236fb3a8665f653a3559417e586e22d7067415999b4dbd2f38cd40648",
+        "a6daaf9d331964326fd1279e7011136de0ae0d327c511683fdd3d730bcaed00f",
+        "961c0ea49d66cec7dd6308dc455fb7b039c31fd4d129c4159e41e158b7d9f3b4",
+        "330a8b0009b1e045c100bb6622ffc10a511497b79ec8e417618371f970444da7",
+        "0e8a765101011bea63f6ee3b8d1dc1e65f77b715c217b55b80c7b4d1dab21673",
+        "0a20d0adc4070530c1b0b5511d2a6de1ceaced241f1bf3061dd586a14dc60a07",
+        "7101e9f7bc04aa7afadf7cd4b7d0d2f5de1e58095ca3f67c0acec3ed73a24da8",
+        "b0e0379fae44f2c1fb1cadeb831e1246389b5432cfcc171a697cab63adf4d2fe",
+        "b98eeb4f798ec093321733238e2def8195abf3a856b895dfa5cf77b8ed0c8eda",
+        "82b5f43a6bff35296412c7cd2b12a3aa2adede80ee3ce783787fbedb8a4d0993",
+        "8640ed3952a4508fdabe14397cd4857b0586859bb86e892f90546f3e0e887854",
+        "df5a765a6d8cd8b0aa0499ed0482403942ce31f87ffbae30312182433647aba6",
+        "d3deb2fe38344cd1bd972fb6848522614e6f750f2ece597b35695f29044a8b81",
+        "49a07b4e0094b11b0242d38db0e5f3b17152eb613130c76a7e46a4e4ee978583",
+        "89602456d7435b74f40391328bbbf584596caeb6464123b9c0b284604cb85676",
+        "a7967bb548f9651a8bd1d937dcab946502aa633b2d09b292298c4e16b1f0bcb5",
+        "fc8b3c7a79b878a83b3770764a90699845e2a0138d431801fbd9ad5c985058c8",
+        "a679f44664f43956360b8047c1778076d98d3c198218d258f0b5b20b8d5b535d",
+        "18cbfdda40574598fd58c5f031f0e37cb0e6bcae2a871f6b5b4726a9767999bf",
+        "15af00e1e305d5926c9cc73d7e3c6e024a870bc9383378a62322acf75f0547ee",
+        "0ca4ee43b8dbcc0cef205551cf04d0bce6a3775bc3726feddb1e3d4dfd660501",
+        "3fe76e37bf4a33a6709a098fc989c2f9bfd44de2172e197b03b7f6ec5faf238c",
+        "2b77d6fff0b5ae4b73f30ccc2faa1095826847e87dc3db2b078609cd2b0abde7",
+        "b7df001307ceac1ebc8db9bd440d1a8f3f080eda377b10b8645d0fee2ca3d787",
+        "f87606b2d7dd7ac199b20c93fc3c6d9e6b5a26fbb9c64e3c032a33ba9713b966",
+        "964e232b5904ca71981e966e8b05ce8014d71fa13c800a2610f2756714ccce1c",
+        "c6df36eb5bdee06d59296439aff4ab10a4c902a81dfb4d034abedaca2a02c576",
+        "50f35ab4d9919c445a75f3c794869ffa0b574775b1ae86c82cd4af8bec986126",
+        "ab1b9b64af6648842ac6e4a772d0f99237e6275776d6ec0c5fe273c552c20757",
+        "29e593ff443cabdca6aaba257bef1e7b7e9cc58fea9eb96133a3f611de19fa52",
+        "b20c2ad5f3075fe3e27542e1fb5e5d3f2dee82346e7b84ce123ac1b2f42ea908",
+        "dfca8ea757392ddbc64800a3ea3b72e5449253b0b1c3bf0dc71ea8b8f23f4b2b",
+        "68fb3ccc5dab89fa022793b1e9cf520eb64271baf3e8ebc57ef1a410c2e681a5",
+        "59236972513b0318648e3614b5e7c04a9321dd01f26948154bac040f288b8cf7",
+        "2375a1522fa3c67534638b5134eaac51063e9aab1d4bc39e61b987311a201ec7",
+        "df018ca047b66cc4ecae438c2f8c0cd3ab3c5023529803db36e4ea167ca75349"
+      ]
     },
     "2026-12-20": {
       "sourceHash": "33d44e350c0ae7b1762eb9d2ba8d37ea774533d618fdf272c4f859fcb5d693cf",
-      "titleEn": "Simple Icons Standard, DeepSeek Flash translations, desktop skins, and Singlepath's sorting guide",
-      "titleZh": "Simple Icons Standard、DeepSeek Flash 翻译、桌面皮肤与 Singlepath 排序指南",
-      "summaryEn": "I switched litomore.live's stream translations from Copilot to DeepSeek Flash and added five desktop skins to Agent Discord Presence, with Pocket pager as the default for new users. I also updated Singlepath with a browser API, Iconify picker, per-area coloring and a sorting-guide animation, and launched Simple Icons Standard with a shared monochrome SVG format, an npm package and a Vite plugin.",
-      "summaryZh": "我把 litomore.live 的直播内容翻译从 Copilot 换成了 DeepSeek Flash，并为 Agent Discord Presence 新增五款桌面皮肤，将 Pocket pager 设为新用户默认皮肤。我还为 Singlepath 加入了浏览器 API、Iconify 选择器、按区域着色和排序指南动画，并推出了 Simple Icons Standard，提供统一的单色 SVG 格式、npm 包和 Vite 插件。",
-      "bodyZh": "我推出了 Simple Icons Standard，还在 Singlepath 里做了一段动画，展示花朵为什么按顺时针编号，而网格为什么按行编号。我还把 litomore.live 的直播内容翻译切换成了 DeepSeek Flash，并为 Agent Discord Presence 做了一组桌面皮肤，其中包含一款口袋寻呼机。\n\n## 用 DeepSeek Flash 翻译直播内容\n\n我[切换了翻译工作流](https://github.com/litomore-live/website/commit/c4af620302c08d646ceacf1833e2f76d42d3e2b9)，在 [litomore.live](https://litomore.live) 上把 Copilot 换成了 DeepSeek Flash。当我发布像这篇一样的新笔记时，工作流会让 DeepSeek 把它翻译成简体中文，并用两种语言写出标题和摘要。它还会为每个新增声音提供中文标签，并把示例问候语翻译成英文。\n\n这个 [GitHub Agentic Workflow](https://github.com/litomore-live/website/blob/c4af620302c08d646ceacf1833e2f76d42d3e2b9/.github/workflows/localize.md) 使用 Codex 作为引擎、`deepseek-flash` 作为模型。我把 `OPENAI_BASE_URL` 设为 `https://api.deepseek.com`，让 Codex 指向 DeepSeek 提供的 OpenAI 兼容 API。更新工作流会传入 `DEEPSEEK_API_KEY`，并且只把新增或改动过的文本送去翻译。\n\n我还为网站的 README 添加了[「由 DeepSeek 翻译」徽章](https://github.com/litomore-live/website/commit/93431eafac53c8b31e56cd8502c33056cf8cb51d)。点击徽章即可查看工作流的配置方式。\n\n## Agent Discord Presence 的桌面皮肤\n\n我一直在想人们为 Windows Media Player 皮肤设计出的各种造型。用寻呼机来显示我的编程智能体正在做什么，似乎很合适。第一版放在桌面上显得太大，所以我把外壳和文字一起缩小了。我把 Pocket pager 设为新用户的默认皮肤。已经选过 Classic 或其他皮肤的用户会保留原来的选择。\n\n![一台青绿色的 Pocket pager，屏幕上显示 Codex 正在处理一个 CLI 解析器，Prev 和 Next 之间有一个橙色的 Pin 键。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-20/pocket-pager.webp)\n\n*为了这些截图，我加载了三个示例会话。Prev 和 Next 可以让我浏览会话，而不会改变 Discord 上显示的内容。橙色的 Pin 键与屏幕上的那个 Pin 键相对应。*\n\n### 从口袋寻呼机到树屋收音机\n\n这[五款新皮肤](https://github.com/LitoMore/agent-discord-presence/blob/b3e72d1e047331252d51e15b43046b6083038a1c/apps/desktop/README.md#window-skins)分别是 Pocket pager、Laser pop、Canopy FM、Orbital radio 和 Signal desk。在 macOS 上，我可以拖动外壳来移动设备，也可以透过空隙点击后面的内容。Canopy FM 上的金叶子会打开皮肤选择器。我一开始觉得这一点不太好猜，所以我们把一块小小的“Skins”标牌加进了画面。\n\n起初，我一离开 Overview，皮肤就会消失。现在，设备会展开，显示 Agents、Appearance、Summaries 或 Preferences 页面。返回 Overview 后，它会恢复紧凑的尺寸和位置。每款皮肤还配有相应的菜单栏面板，我可以在那里把某个会话固定显示到 Discord，或切换回自动分享。\n\n![Canopy FM 的树屋和配套的菜单栏面板，绿色板子上列着 Codex、Claude Code 和 DeepSeek Harness。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-20/canopy-fm.webp)\n\n*金叶子就挂在 Skins 标牌上方。树屋下的三个圆形按钮，分别对应右侧菜单栏面板中的三个会话。*\n\n### 制作与混搭皮肤\n\n[皮肤 API 和 Studio 示例](https://github.com/LitoMore/agent-discord-presence/blob/b3e72d1e047331252d51e15b43046b6083038a1c/apps/desktop/SKINS.md)演示了如何用 JSON 和可选的 PNG 或 WebP 美术素材构建本地皮肤。我把我们学到的内容写进了[皮肤设计技能](https://github.com/LitoMore/agent-discord-presence/blob/b3e72d1e047331252d51e15b43046b6083038a1c/.agents/skills/design-presence-skin/SKILL.md)。它的预览工具会用英文和中文渲染设计，并配上示例会话。\n\n[应用、菜单栏和智能体图标](https://github.com/LitoMore/agent-discord-presence/blob/b3e72d1e047331252d51e15b43046b6083038a1c/apps/desktop/README.md#L55-L59)可以跟随皮肤，也可以单独选择。我可以让桌面继续显示寻呼机，在程序坞中使用 Canopy FM 图标，再只为 Codex 导入自己的 PNG。这些选择都只保存在本地，不会改动我 Discord 个人资料上的图片。\n\n### 选择 macOS 上保持可见的内容\n\n我注意到，关闭窗口后程序坞图标还在。[Preferences 现在为程序坞和菜单栏图标提供了单独的设置](https://github.com/LitoMore/agent-discord-presence/commit/e6db04319929c6b9066bcbe9a5c5f5afe260e339)，可分别控制窗口打开时和关闭后的显示状态。默认情况下，关闭窗口后只保留菜单栏图标。如果我把两者都隐藏，仍然可以从 Spotlight 或 Finder 重新打开应用。\n\n![展开到 Preferences 的 Pocket pager，上方是程序坞和菜单栏可见性复选框，下方是应用、菜单栏和智能体图标选项。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-20/pager-preferences.webp)\n\n*寻呼机会拉伸以容纳 Preferences。第二行只勾选了菜单栏，所以关闭窗口后我仍然可以打开会话列表。*\n\n### 测试如何定位树屋上的点击位置\n\nCanopy FM 的测试在我的 Mac 上会点击 `(593, 501)` 处的金叶子。在 Ubuntu 上，标题栏多占了一些空间，所以同一个坐标落在了透明空隙里。[更新后的测试](https://github.com/LitoMore/agent-discord-presence/commit/b3e72d1e047331252d51e15b43046b6083038a1c)会先找到开关，再以开关的边界为参照，在两种窗口尺寸下点击画面和它的说明文字。[GitHub Actions 已在 Ubuntu 上通过](https://github.com/LitoMore/agent-discord-presence/actions/runs/50632759571)。\n\n## 浏览器中的 Singlepath\n\n我在 0.0.3 中加入了[独立的浏览器 API](https://github.com/LitoMore/singlepath/blob/v0.0.3/README.md#use-the-browser-api)。`singlepath/browser` 模块内置了转换和预览 SVG 所需的 WebAssembly。[Chrome 测试](https://github.com/LitoMore/singlepath/blob/v0.0.3/test/browser.ts)会拦截所有请求，只放行加载该模块本身的请求。\n\n在[网页编辑器](https://litomore.github.io/singlepath/)里，我现在可以按名称搜索图标，也可以通过[从 Iconify 选择](https://github.com/LitoMore/singlepath/commit/c57d7fb8f727093a861db85f205f9b804c42eb52)浏览整套图标。选择器会在打开时加载。\n\n### 逐个花瓣着色\n\n借助[0.0.4 中的 Areas 编辑器](https://github.com/LitoMore/singlepath/blob/v0.0.4/README.md#color-individual-areas)，我可以打开 Bloom 示例，为它的十二片花瓣分别设置不同的颜色。我可以下载上色后的 SVG，也可以按顺序把路径导出为 JSON。\n\n![两朵一模一样的十二瓣花，从顶部开始按相反方向编号。一点钟方向的橙色花瓣，顺时针编号为 2，逆时针编号为 12。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-20/bloom-order.svg)\n\n*沿着橙色花瓣看。切换方向会让它的编号从 2 变成 12，但颜色保持不变。*\n\n### 为什么移动一个点会改变顺序\n\n我希望读 README 的人能直接跳到[排序的工作原理](https://litomore.github.io/singlepath/#how-sorting-works)。这段六步动画会先找出每个形状的平衡点。**查看计算过程**会逐步展示我所选形状的计算。\n\n试试 **移动一个点 → 检查**，把数值从 **1.25** 切换到 **1.30**。把顶部的圆点再向内移动 0.05 个单位，最大半径误差就会从 11.96% 升到 12.45%。这超过了 12% 的阈值，所以顺序会从顺时针变为阅读顺序。我为全部六个步骤整理了[公式和演算示例](https://github.com/LitoMore/singlepath/blob/main/references/area-order.md)。\n\n![八个圆点：向内 1.25 个单位时按顺时针编号，向内 1.30 个单位时按四行编号。高亮的顶部圆点从圆环中的第一个变成顶行中的第二个。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-20/dot-order.svg)\n\n*顶部的圆点几乎没怎么移动。一旦 Singlepath 按行读取这些圆点，它左边的圆点就会排在前面。*\n\n我考虑过，跟着链接进来的人关闭动画后，要怎么才能再次找到它。现在，这个链接会直接打开指南，并已选中 **Areas**。关闭指南后，指南按钮就会显示出来。[分享](https://github.com/LitoMore/singlepath/commit/ed2eece9491c89c091492c035d98c054cb34a08f)会复制同一个链接，但不包含源 SVG 的 URL 或转换设置。\n\n## 推出 Simple Icons Standard\n\n我今天推出了 [Simple Icons Standard](https://standard.simpleicons.org/)。这份[初版规范](https://standard.simpleicons.org/specification/#file-requirements)为任意图标库定义了一种通用的 SVG 格式。每个文件都有一个标题，以及一条居中绘制在 24 × 24 画布上的单色路径。转换器使用 Singlepath，但任何工具都可以生成通过相同检查的文件。\n\n以 [Lucide 的 Atom](https://standard.simpleicons.org/playground/?example=atom) 和 [Phosphor 的 Ghost](https://standard.simpleicons.org/playground/?example=ghost) 为例。Atom 最初是在 24 × 24 画布上用描边绘制的。Ghost 则是在 256 × 256 画布上使用两种不透明度的填充。转换之后，两者都适用于同一个图标组件。我只需设置一次 `fill=\"currentColor\"`，两个图标就会跟随文本颜色。\n\n![Simple Icons Standard 首页上有一条滑块，对比左侧 Lucide Atom 的彩色轨道和右侧的单条黑色路径。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-20/simple-icons-standard.webp)\n\n*看看轨道交叉的地方。左边蓝色从紫色上方经过，右边则用一道窄缝表明哪条轨道从下方穿过。*\n\n我已在 npm 上发布 [simple-icons-standard](https://www.npmjs.com/package/simple-icons-standard)。通过 [Vite 插件](https://standard.simpleicons.org/integration/#vite)，我可以使用 `?singlepath&path` 只导入路径数据。对于一整个文件夹中已保存的 SVG 文件，我可以在 CI 中运行[一项检查](https://standard.simpleicons.org/integration/#cli)，而无需重写这些文件。\n\n```sh\nnpx simple-icons-standard validate icons/\n```"
+      "titleEn": "Simple Icons Standard and a sorting guide for Singlepath",
+      "titleZh": "发布 Simple Icons Standard，演示 Singlepath 排序",
+      "summaryEn": "I launched Simple Icons Standard, added a sorting animation to Singlepath, switched stream translations to DeepSeek Flash and built five Discord presence skins.",
+      "summaryZh": "我推出了 Simple Icons Standard，为 Singlepath 加入排序动画，把直播笔记翻译切换到 DeepSeek Flash，还为 Agent Discord Presence 新增五款桌面皮肤。",
+      "keywordsEn": [
+        "Simple Icons Standard",
+        "Singlepath",
+        "DeepSeek Flash",
+        "Discord",
+        "SVG"
+      ],
+      "keywordsZh": [
+        "Simple Icons Standard",
+        "Singlepath",
+        "DeepSeek Flash",
+        "Discord",
+        "SVG"
+      ],
+      "projects": [
+        "simple-icons",
+        "singlepath",
+        "agent-discord-presence",
+        "website"
+      ],
+      "slug": "simple-icons-standard-singlepath-sorting",
+      "bodyZh": "我推出了 Simple Icons Standard，还在 Singlepath 里做了一段动画，展示花朵为什么按顺时针编号，而网格为什么按行编号。我还把 litomore.live 的直播内容翻译切换成了 DeepSeek Flash，并为 Agent Discord Presence 做了一组桌面皮肤，其中包含一款口袋寻呼机。\n\n## 用 DeepSeek Flash 翻译直播内容\n\n我[切换了翻译工作流](https://github.com/litomore-live/website/commit/c4af620302c08d646ceacf1833e2f76d42d3e2b9)，在 [litomore.live](https://litomore.live) 上把 Copilot 换成了 DeepSeek Flash。当我发布像这篇一样的新笔记时，工作流会让 DeepSeek 把它翻译成简体中文，并用两种语言写出标题和摘要。它还会为每个新增声音提供中文标签，并把示例问候语翻译成英文。\n\n这个 [GitHub Agentic Workflow](https://github.com/litomore-live/website/blob/c4af620302c08d646ceacf1833e2f76d42d3e2b9/.github/workflows/localize.md) 使用 Codex 作为引擎、`deepseek-flash` 作为模型。我把 `OPENAI_BASE_URL` 设为 `https://api.deepseek.com`，让 Codex 指向 DeepSeek 提供的 OpenAI 兼容 API。更新工作流会传入 `DEEPSEEK_API_KEY`，并且只把新增或改动过的文本送去翻译。\n\n我还为网站的 README 添加了[「由 DeepSeek 翻译」徽章](https://github.com/litomore-live/website/commit/93431eafac53c8b31e56cd8502c33056cf8cb51d)。点击徽章即可查看工作流的配置方式。\n\n## Agent Discord Presence 的桌面皮肤\n\n我一直在想人们为 Windows Media Player 皮肤设计出的各种造型。用寻呼机来显示我的编程智能体正在做什么，似乎很合适。第一版放在桌面上显得太大，所以我把外壳和文字一起缩小了。我把 Pocket pager 设为新用户的默认皮肤。已经选过 Classic 或其他皮肤的用户会保留原来的选择。\n\n![一台青绿色的 Pocket pager，屏幕上显示 Codex 正在处理一个 CLI 解析器，Prev 和 Next 之间有一个橙色的 Pin 键。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-20/pocket-pager.webp)\n\n*为了这些截图，我加载了三个示例会话。Prev 和 Next 可以让我浏览会话，而不会改变 Discord 上显示的内容。橙色的 Pin 键与屏幕上的那个 Pin 键相对应。*\n\n### 从口袋寻呼机到树屋收音机\n\n这[五款新皮肤](https://github.com/LitoMore/agent-discord-presence/blob/b3e72d1e047331252d51e15b43046b6083038a1c/apps/desktop/README.md#window-skins)分别是 Pocket pager、Laser pop、Canopy FM、Orbital radio 和 Signal desk。在 macOS 上，我可以拖动外壳来移动设备，也可以透过空隙点击后面的内容。Canopy FM 上的金叶子会打开皮肤选择器。我一开始觉得这一点不太好猜，所以我们把一块小小的“Skins”标牌加进了画面。\n\n起初，我一离开 Overview，皮肤就会消失。现在，设备会展开，显示 Agents、Appearance、Summaries 或 Preferences 页面。返回 Overview 后，它会恢复紧凑的尺寸和位置。每款皮肤还配有相应的菜单栏面板，我可以在那里把某个会话固定显示到 Discord，或切换回自动分享。\n\n![Canopy FM 的树屋和配套的菜单栏面板，绿色板子上列着 Codex、Claude Code 和 DeepSeek Harness。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-20/canopy-fm.webp)\n\n*金叶子就挂在 Skins 标牌上方。树屋下的三个圆形按钮，分别对应右侧菜单栏面板中的三个会话。*\n\n### 制作与混搭皮肤\n\n[皮肤 API 和 Studio 示例](https://github.com/LitoMore/agent-discord-presence/blob/b3e72d1e047331252d51e15b43046b6083038a1c/apps/desktop/SKINS.md)演示了如何用 JSON 和可选的 PNG 或 WebP 美术素材构建本地皮肤。我把我们学到的内容写进了[皮肤设计技能](https://github.com/LitoMore/agent-discord-presence/blob/b3e72d1e047331252d51e15b43046b6083038a1c/.agents/skills/design-presence-skin/SKILL.md)。它的预览工具会用英文和中文渲染设计，并配上示例会话。\n\n[应用、菜单栏和智能体图标](https://github.com/LitoMore/agent-discord-presence/blob/b3e72d1e047331252d51e15b43046b6083038a1c/apps/desktop/README.md#L55-L59)可以跟随皮肤，也可以单独选择。我可以让桌面继续显示寻呼机，在程序坞中使用 Canopy FM 图标，再只为 Codex 导入自己的 PNG。这些选择都只保存在本地，不会改动我 Discord 个人资料上的图片。\n\n### 选择 macOS 上保持可见的内容\n\n我注意到，关闭窗口后程序坞图标还在。[Preferences 现在为程序坞和菜单栏图标提供了单独的设置](https://github.com/LitoMore/agent-discord-presence/commit/e6db04319929c6b9066bcbe9a5c5f5afe260e339)，可分别控制窗口打开时和关闭后的显示状态。默认情况下，关闭窗口后只保留菜单栏图标。如果我把两者都隐藏，仍然可以从 Spotlight 或 Finder 重新打开应用。\n\n![展开到 Preferences 的 Pocket pager，上方是程序坞和菜单栏可见性复选框，下方是应用、菜单栏和智能体图标选项。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-20/pager-preferences.webp)\n\n*寻呼机会拉伸以容纳 Preferences。第二行只勾选了菜单栏，所以关闭窗口后我仍然可以打开会话列表。*\n\n### 测试如何定位树屋上的点击位置\n\nCanopy FM 的测试在我的 Mac 上会点击 `(593, 501)` 处的金叶子。在 Ubuntu 上，标题栏多占了一些空间，所以同一个坐标落在了透明空隙里。[更新后的测试](https://github.com/LitoMore/agent-discord-presence/commit/b3e72d1e047331252d51e15b43046b6083038a1c)会先找到开关，再以开关的边界为参照，在两种窗口尺寸下点击画面和它的说明文字。[GitHub Actions 已在 Ubuntu 上通过](https://github.com/LitoMore/agent-discord-presence/actions/runs/50632759571)。\n\n## 浏览器中的 Singlepath\n\n我在 0.0.3 中加入了[独立的浏览器 API](https://github.com/LitoMore/singlepath/blob/v0.0.3/README.md#use-the-browser-api)。`singlepath/browser` 模块内置了转换和预览 SVG 所需的 WebAssembly。[Chrome 测试](https://github.com/LitoMore/singlepath/blob/v0.0.3/test/browser.ts)会拦截所有请求，只放行加载该模块本身的请求。\n\n在[网页编辑器](https://litomore.github.io/singlepath/)里，我现在可以按名称搜索图标，也可以通过[从 Iconify 选择](https://github.com/LitoMore/singlepath/commit/c57d7fb8f727093a861db85f205f9b804c42eb52)浏览整套图标。选择器会在打开时加载。\n\n### 逐个花瓣着色\n\n借助[0.0.4 中的 Areas 编辑器](https://github.com/LitoMore/singlepath/blob/v0.0.4/README.md#color-individual-areas)，我可以打开 Bloom 示例，为它的十二片花瓣分别设置不同的颜色。我可以下载上色后的 SVG，也可以按顺序把路径导出为 JSON。\n\n![两朵一模一样的十二瓣花，从顶部开始按相反方向编号。一点钟方向的橙色花瓣，顺时针编号为 2，逆时针编号为 12。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-20/bloom-order.svg)\n\n*沿着橙色花瓣看。切换方向会让它的编号从 2 变成 12，但颜色保持不变。*\n\n### 为什么移动一个点会改变顺序\n\n我希望读 README 的人能直接跳到[排序的工作原理](https://litomore.github.io/singlepath/#how-sorting-works)。这段六步动画会先找出每个形状的平衡点。**查看计算过程**会逐步展示我所选形状的计算。\n\n试试 **移动一个点 → 检查**，把数值从 **1.25** 切换到 **1.30**。把顶部的圆点再向内移动 0.05 个单位，最大半径误差就会从 11.96% 升到 12.45%。这超过了 12% 的阈值，所以顺序会从顺时针变为阅读顺序。我为全部六个步骤整理了[公式和演算示例](https://github.com/LitoMore/singlepath/blob/main/references/area-order.md)。\n\n![八个圆点：向内 1.25 个单位时按顺时针编号，向内 1.30 个单位时按四行编号。高亮的顶部圆点从圆环中的第一个变成顶行中的第二个。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-20/dot-order.svg)\n\n*顶部的圆点几乎没怎么移动。一旦 Singlepath 按行读取这些圆点，它左边的圆点就会排在前面。*\n\n我考虑过，跟着链接进来的人关闭动画后，要怎么才能再次找到它。现在，这个链接会直接打开指南，并已选中 **Areas**。关闭指南后，指南按钮就会显示出来。[分享](https://github.com/LitoMore/singlepath/commit/ed2eece9491c89c091492c035d98c054cb34a08f)会复制同一个链接，但不包含源 SVG 的 URL 或转换设置。\n\n## 推出 Simple Icons Standard\n\n我今天推出了 [Simple Icons Standard](https://standard.simpleicons.org/)。这份[初版规范](https://standard.simpleicons.org/specification/#file-requirements)为任意图标库定义了一种通用的 SVG 格式。每个文件都有一个标题，以及一条居中绘制在 24 × 24 画布上的单色路径。转换器使用 Singlepath，但任何工具都可以生成通过相同检查的文件。\n\n以 [Lucide 的 Atom](https://standard.simpleicons.org/playground/?example=atom) 和 [Phosphor 的 Ghost](https://standard.simpleicons.org/playground/?example=ghost) 为例。Atom 最初是在 24 × 24 画布上用描边绘制的。Ghost 则是在 256 × 256 画布上使用两种不透明度的填充。转换之后，两者都适用于同一个图标组件。我只需设置一次 `fill=\"currentColor\"`，两个图标就会跟随文本颜色。\n\n![Simple Icons Standard 首页上有一条滑块，对比左侧 Lucide Atom 的彩色轨道和右侧的单条黑色路径。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-20/simple-icons-standard.webp)\n\n*看看轨道交叉的地方。左边蓝色从紫色上方经过，右边则用一道窄缝表明哪条轨道从下方穿过。*\n\n我已在 npm 上发布 [simple-icons-standard](https://www.npmjs.com/package/simple-icons-standard)。通过 [Vite 插件](https://standard.simpleicons.org/integration/#vite)，我可以使用 `?singlepath&path` 只导入路径数据。对于一整个文件夹中已保存的 SVG 文件，我可以在 CI 中运行[一项检查](https://standard.simpleicons.org/integration/#cli)，而无需重写这些文件。\n\n```sh\nnpx simple-icons-standard validate icons/\n```",
+      "blockHashes": [
+        "ef9df68ce27beea7d044b6770da33e47a255a045cfb994e222784da39f4e33ad",
+        "4ae621c875e3297fffa357b9cac5d544717876c117a4cc4097e35dfb23240ba9",
+        "42ab772556da3b566b2b907511cbd2abf5ce242e58450652b465fed763e6cf99",
+        "73d59456ca45e110099b84289bc78d9ee92b95f4b9e0e617d6fd0449e4dd813f",
+        "81b54385d4bf2b65bceb390ba50de84a56010afc1bf1b4896ab524e70fe76a61",
+        "4fcaf950082e771d5ac6d1560ddb9542af2d39f5a4df51d2eaa604cfa80d0524",
+        "d3271eb40f5938ac2b6da165282ae159632bab7581c3c390faafd69209247fb3",
+        "2a8875e11bfed4d3bc203111f356d8ddc4b8ebd5aa90381f6c378a0c774aa059",
+        "23ad5c5838189bf70cf92c8ad73676ee2bbde946345523b1bea87edbe6d7b5a9",
+        "94fb595820939bd53615e97a658c3907094b3c6a7ccd7947e9e3e4b28dad474c",
+        "017175a497f600b1f4c0581d1fc95baf5d3a0f4a3b5a7860e486f3cc5f6fa07b",
+        "2e242d076fc703a2d322a26b20116113062d506e8c0e6c37d0876a0d80dab878",
+        "d559bb488b2648df70c0b5b365666a8439428218c9ae68ea7594b6491e0137b5",
+        "f20ef98a2b48271759f9adfcd8681d8b5c118eada6547c1742a0a1b51d23aeca",
+        "34584e0a80bee7a941434fdce3241800362ae55f2e9985427ce63eeb7d9cc48f",
+        "e92835736c0edb696f15042cb7473ee2cb69df62074262a7805ce49deb907139",
+        "26e900c264e82e58c8165d311acbd0563399f86fa60c791b6e837d76c7964e7c",
+        "fb0fa53ce9e0f9ebb672b5967c94d74cf4e340cff1ce2e7f1e48f6b3786670b8",
+        "2882942aceaa2a5d72ee890e78bad50f3ebd0c460788531b1ef950b2205e065e",
+        "c1ffd62b61c221774e31224cd8bd5313f7a7668e4b9072471ddfb076b1c89001",
+        "0008eb84284a58e0fed91d57e0e1a8ae261a537a30eeecb7066b2682c887fc9b",
+        "f3c08cc7ceb28b857736939772c4c38bb4c8b216f5a332b4333b246f8149c791",
+        "ce12f22b63234768daf990ac2bf3215fbf5f619bc7a573b53fe92d0da08795ae",
+        "31fc131c00e7f7075cd67ab4038351998a70c85076502c85a7232db5e77edaee",
+        "0bcfbdf7ba675900d286b965f04fb7f71a80e4635243f9b962cf5ff90a579274",
+        "fbc6272ce211ac4dccd01370f35fa32804e5874fb4e6894deb4f865a18bd0cd2",
+        "c93313b6b63620796f3919e0053e886457f660c340e075fe90c00e68d3aa4caa",
+        "48c26315065ec9a97cb7b4ca5daa5305b5d70111ac0da94f5e16cc01f3c2e52f",
+        "9767669fa7b4a9f18584eb3705e46aec7cdf3f1468e2b4c046c9a27d00d55d9d",
+        "61bd81420ea0000828ac39ea63c0f4ff496225b40dd0ea29bef4f104a214db4a",
+        "fa73e7af75d864ffe23028e3e97c71b4d279f8f665960d2c41d7ebcf9e86a3ca",
+        "204321a6be9fc84d1352ab90e22d05a8e75112dfa4deb7b5bc0b8dde410c3380",
+        "aa61aa95987c6a7332f571c2e01c6d3e132c76d17732d40ad9814225f5651a5c",
+        "e2ea902565ba5062696497d9f29279aea212f5c4bfc6330670f26041af5401c8",
+        "dee6237576e45b6fe4155eb3103d41243f8c115b5ff383cfef0f53694dbe37af",
+        "e696db62f22a7f60c2aada0aa0085fa5cc8b5b4440151fa8d28f8b72b4cff96e",
+        "4b0dc9b95bb1d00737db5d3c2214ab96ca5853bbd48a867cbb03a964a13c4b80",
+        "62bac172e6dbb997a480a0c15c86709125335a7453349983b748008ffc93e56f",
+        "9fff7031ad5590fe5a58db66e79d27afe28718846a79468322d523d83cf5862a",
+        "0b001ac623c378f5866ce40498a4d90f9594eaff945fc9ae1ae049e76607e012",
+        "80268c38e24e95e6e74405e54dafe397adf1fa5ffd6b79508c547256b5abb0a4",
+        "72ddfa82177eb7b5b2d9f786af8feff8563d3c280ba9860bbda4ce5b32ac50e3",
+        "b13624941a935e3e4b41ce29da823ca3b193081c5f6747feb14217c434906efa"
+      ]
     },
     "2026-12-18": {
       "sourceHash": "fd2ef8fd30a544a8a2e0d4bc405a8400d053564730e42048c78ec8dd3be190ab",
@@ -94,7 +533,28 @@
       "titleZh": "修复 Firefox 中被拉伸的 OpenGraph 图标",
       "summaryEn": "The Simple Icons website's OpenGraph generator stretched icons in Firefox 162 because of a canvas regression with SVGs that have a viewBox but no width or height. I fixed it by setting the SVG's width and height to 24 before drawing it.",
       "summaryZh": "由于 Firefox 162 的 canvas 回归问题，Simple Icons 网站的 OpenGraph 生成器会拉伸只有 viewBox、没有宽高的 SVG 图标。我在绘制前将 SVG 的宽高设为 24，已修复该问题。",
-      "bodyZh": "## Firefox 中被拉伸的 OpenGraph 图标\n\nSimple Icons 网站的 OpenGraph 生成器在 Firefox 162 中会拉伸图标。[Mozilla bug 2104482](https://bugzilla.mozilla.org/show_bug.cgi?id=2104482) 记录了这个 canvas 回归问题：当 SVG 有 `viewBox` 但没有显式的宽度或高度时，Firefox 162 可能会以错误的尺寸绘制它。在该 bug 报告中，本应填满画布的圆形不再填满。\n\n我[修复了渲染问题](https://github.com/simple-icons/simpleicons.org/commit/b5fd6ec178e068c1eab49a5ff5717a4ce483b66f)：在将 SVG 绘制到 canvas 之前，先把它的宽度和高度设为 24。这个修复只改变用于渲染预览的 SVG，图标文件本身没有变化。\n"
+      "keywordsEn": [
+        "Firefox",
+        "Open Graph",
+        "SVG",
+        "Canvas"
+      ],
+      "keywordsZh": [
+        "Firefox",
+        "Open Graph",
+        "SVG",
+        "Canvas"
+      ],
+      "projects": [
+        "simple-icons"
+      ],
+      "slug": "firefox-opengraph-svg-stretching",
+      "bodyZh": "## Firefox 中被拉伸的 OpenGraph 图标\n\nSimple Icons 网站的 OpenGraph 生成器在 Firefox 162 中会拉伸图标。[Mozilla bug 2104482](https://bugzilla.mozilla.org/show_bug.cgi?id=2104482) 记录了这个 canvas 回归问题：当 SVG 有 `viewBox` 但没有显式的宽度或高度时，Firefox 162 可能会以错误的尺寸绘制它。在该 bug 报告中，本应填满画布的圆形不再填满。\n\n我[修复了渲染问题](https://github.com/simple-icons/simpleicons.org/commit/b5fd6ec178e068c1eab49a5ff5717a4ce483b66f)：在将 SVG 绘制到 canvas 之前，先把它的宽度和高度设为 24。这个修复只改变用于渲染预览的 SVG，图标文件本身没有变化。\n",
+      "blockHashes": [
+        "f99ec9fa9045d81dc6e9206be2471252487aab5e5e5d52990a2462dc5478af2a",
+        "c9f22ecfc1e147eded29da5c948ff0d41815f9946022c214809ef128a8bb88ea",
+        "6875cfa7bf4da510ad6b529950a7740fdd5c35e0bf42a141b3d79653164adeb6"
+      ]
     },
     "2026-12-17": {
       "sourceHash": "28efa0c88e212ee92f152fb872394f26d510f24590bebf94c2e00a93e660fbde",
@@ -102,7 +562,57 @@
       "titleZh": "Singlepath：把 SVG 图标转成单一单色路径",
       "summaryEn": "I published Singlepath, a browser, CLI and agent-skill tool that converts an SVG icon into one monochrome path, with Union, Cutout and Gap treatments for multicolor icons. Simple Icons now recommends it, and I added CI that checks changes without redeploying the site.",
       "summaryZh": "我发布了 Singlepath，可在浏览器、命令行和 AI 代理中把 SVG 图标转换为单一单色路径，并为多色图标提供合并、镂空和留缝三种处理方式。Simple Icons 已推荐它，我还加了无需重新部署网站即可检查改动的 CI。",
-      "bodyZh": "我开发并发布了 [Singlepath](https://github.com/LitoMore/singlepath)，这个工具可以把 SVG 图标转换成一条单色 `<path>`。你可以[在浏览器中试用](https://litomore.github.io/singlepath/)，也可以把任务交给 AI 代理，或者在命令行中运行。\n\n## 从 Simple Icons 贡献指南到 Singlepath\n\n我是从 [Simple Icons 贡献指南](https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md)开始的。这些工作有多少可以交给脚本完成？哪些决定仍然需要人来看图标？我希望其他图标库也能按照自己的规则使用同一套流程。\n\n我写了一份[规范草案](https://github.com/LitoMore/singlepath/blob/main/references/specification.md)，并把各图标库特有的设置放进配置档案。Simple Icons 的配置档案要求有标题和 24 × 24 的画布；紧凑配置档案则把图形放进 16 × 16 的画布，并留出一个单位的边距。这些都可以用脚本检查，但在 16 px 下能否认出这个标志，则是另一个问题。\n\n### 里面的 V 去哪了？\n\n我在[双色 Vue 标志](https://raw.githubusercontent.com/vuejs/art/a1c78b74569b70a25300925b4eacfefcc143b8f6/logo.svg)上试了 `--monochrome`，并与 [Simple Icons 版本](https://github.com/simple-icons/simple-icons/blob/develop/icons/vuedotjs.svg)做了对比。\n\n![原版 Vue 标志是绿色 V 里套着一个藏青色 V。合并处理会丢掉里面的 V。Simple Icons 版本则用一道窄缝把两个 V 分开。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-17/vue.svg)\n\n*请看左边藏青色 V 的尖端：它在中间的图标里消失了，而右边的窄缝让它重新出现。*\n\n[像素对比](https://github.com/LitoMore/singlepath/blob/main/references/cli.md#read-the-report)显示，合并处理只让覆盖率变化了 0.07%。里面的 V 本来就是不透明的，所以它的颜色消失时，分数几乎没有变化。\n\n### 哪一层该让出空间？\n\n[浏览器演示](https://litomore.github.io/singlepath/)会把原图和三种处理结果并排展示：合并会把图形融合在一起，镂空会让选定的颜色变透明，留缝则会在不同颜色之间留出空隙。\n\n在[层叠图层](https://github.com/LitoMore/singlepath/blob/main/fixtures/layers.svg)上，我注意到留缝会削掉上层图形的底边。我把它想象成每一层都在下面一层上投下阴影。\n\n![下面一行放大了第一道接缝。虚线穿过居中的缝隙，并在“分层”模式下沿着上层图形的边缘延伸。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-17/gap.svg)\n\n*橙色线描出了顶层图形原来的边缘。两种缝隙都是一个单位宽。在“居中”模式下，线位于缝隙正中；在“分层”模式下，上层图形一直延伸到这条线。*\n\n我把[缝隙位置做成了可配置项](https://github.com/LitoMore/singlepath/blob/main/references/monochrome.md)：用“分层”可以让下层图形独自让出整道缝隙，用“居中”则可以让相邻图形平均分摊缝隙。\n\n### 在微信读书图标里挑出书页\n\n[微信读书图标](https://github.com/LitoMore/singlepath/blob/main/references/monochrome.md#weread-example)起初让转换器卡在了渐变引用上。等 Singlepath 能读取渐变之后，自动镂空仍然选中了对话气泡，却漏掉了书页。\n\n![原版微信读书图标、只镂空气泡的结果，以及在网页应用中同时镂空气泡和打开的书的结果。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-17/weread.svg)\n\n*在浏览器中，只镂空气泡会留下实心底座；加上书页的渐变后，中间的折痕会显现出来，书下方那道细边也得以保留。*\n\n我想保留蓝色边框，并把两块浅色区域都镂空。现在镂空功能允许我同时选择多个颜色填充。[自动建议](https://github.com/LitoMore/singlepath/blob/main/references/monochrome.md#review-an-automatic-cutout)会判断哪种颜色构成外缘，并比较相近的色调。对这个文件，它同时选中了气泡和书页渐变。\n\n准备这些插图时，我还发现了一个细节：命令行报告了同样的两种填充，但导出的 SVG 中书页仍然是实心的。上面的浏览器输出展示了在图标尺寸下应该检查什么：两个圆点、中间的折痕和那道细边都应当清晰可见。\n\n### 通过代理或终端使用 Singlepath\n\n我把这些视觉检查写进了 [Singlepath 技能](https://github.com/LitoMore/singlepath/blob/main/SKILL.md)。网页应用里的 [AI Skill 按钮](https://github.com/LitoMore/singlepath/commit/706fb2728ddcdb1a2995dfbf4adc40a96a44e6c8)可以复制安装命令和示例提示词。\n\n```sh\nnpx skills add LitoMore/singlepath\n```\n\n> Use $singlepath to convert icon.svg to one monochrome path. Compare Union, Cutout and Gap at 16 px and show me which details change.\n\n我还在 npm 上发布了 [Singlepath 0.0.1](https://www.npmjs.com/package/singlepath/v/0.0.1)，包含命令行工具、Node.js API 和 TypeScript 类型声明。对于多色图标，这条[命令](https://github.com/LitoMore/singlepath/blob/main/references/cli.md#compare-multicolor-drafts)会把所有可用的草稿以及并排对比图保存到一个新文件夹里。\n\n```sh\nnpx singlepath candidates icon.svg -o designs\n```\n\n当初让我入门的 [Simple Icons 贡献指南](https://github.com/simple-icons/simple-icons/pull/15229)现在推荐使用 Singlepath。它要求贡献者在 24 px 下对比原图标和转换后的图标，如果合并处理藏掉了细节，就试试镂空或留缝。指南还链接了两个技能：一个用于转换现有 SVG，另一个用于[对照官方图稿进行检查](https://github.com/simple-icons/simple-icons/pull/15227)。\n\n### 无需重新部署网站就能检查改动\n\n网站上线后，我发现 GitHub Actions 只负责部署。于是我为拉取请求和推送到 `main` 的操作添加了一个 [CI 工作流](https://github.com/LitoMore/singlepath/commit/f0f471021a83075ba04a1de7ee72e7676676a339)。它在最新版 Node.js 上用一个作业依次运行 XO、TypeScript 检查和测试，然后构建 npm 包和网页应用。\n\n[第一次运行](https://github.com/LitoMore/singlepath/actions/runs/50045421760)使用了 Node.js 26.15.0，45 个测试全部通过，两项构建都成功了。这次推送只改了 CI 和贡献指南，所以 [Pages 的路径过滤规则](https://github.com/LitoMore/singlepath/commit/b54305b0db94b948e30c8b6778785d5a62a601d9)没有触发部署。"
+      "keywordsEn": [
+        "Singlepath",
+        "SVG",
+        "Simple Icons",
+        "monochrome icons"
+      ],
+      "keywordsZh": [
+        "Singlepath",
+        "SVG",
+        "Simple Icons",
+        "单色图标"
+      ],
+      "projects": [
+        "singlepath",
+        "simple-icons"
+      ],
+      "slug": "singlepath-monochrome-svg-icons",
+      "bodyZh": "我开发并发布了 [Singlepath](https://github.com/LitoMore/singlepath)，这个工具可以把 SVG 图标转换成一条单色 `<path>`。你可以[在浏览器中试用](https://litomore.github.io/singlepath/)，也可以把任务交给 AI 代理，或者在命令行中运行。\n\n## 从 Simple Icons 贡献指南到 Singlepath\n\n我是从 [Simple Icons 贡献指南](https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md)开始的。这些工作有多少可以交给脚本完成？哪些决定仍然需要人来看图标？我希望其他图标库也能按照自己的规则使用同一套流程。\n\n我写了一份[规范草案](https://github.com/LitoMore/singlepath/blob/main/references/specification.md)，并把各图标库特有的设置放进配置档案。Simple Icons 的配置档案要求有标题和 24 × 24 的画布；紧凑配置档案则把图形放进 16 × 16 的画布，并留出一个单位的边距。这些都可以用脚本检查，但在 16 px 下能否认出这个标志，则是另一个问题。\n\n### 里面的 V 去哪了？\n\n我在[双色 Vue 标志](https://raw.githubusercontent.com/vuejs/art/a1c78b74569b70a25300925b4eacfefcc143b8f6/logo.svg)上试了 `--monochrome`，并与 [Simple Icons 版本](https://github.com/simple-icons/simple-icons/blob/develop/icons/vuedotjs.svg)做了对比。\n\n![原版 Vue 标志是绿色 V 里套着一个藏青色 V。合并处理会丢掉里面的 V。Simple Icons 版本则用一道窄缝把两个 V 分开。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-17/vue.svg)\n\n*请看左边藏青色 V 的尖端：它在中间的图标里消失了，而右边的窄缝让它重新出现。*\n\n[像素对比](https://github.com/LitoMore/singlepath/blob/main/references/cli.md#read-the-report)显示，合并处理只让覆盖率变化了 0.07%。里面的 V 本来就是不透明的，所以它的颜色消失时，分数几乎没有变化。\n\n### 哪一层该让出空间？\n\n[浏览器演示](https://litomore.github.io/singlepath/)会把原图和三种处理结果并排展示：合并会把图形融合在一起，镂空会让选定的颜色变透明，留缝则会在不同颜色之间留出空隙。\n\n在[层叠图层](https://github.com/LitoMore/singlepath/blob/main/fixtures/layers.svg)上，我注意到留缝会削掉上层图形的底边。我把它想象成每一层都在下面一层上投下阴影。\n\n![下面一行放大了第一道接缝。虚线穿过居中的缝隙，并在“分层”模式下沿着上层图形的边缘延伸。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-17/gap.svg)\n\n*橙色线描出了顶层图形原来的边缘。两种缝隙都是一个单位宽。在“居中”模式下，线位于缝隙正中；在“分层”模式下，上层图形一直延伸到这条线。*\n\n我把[缝隙位置做成了可配置项](https://github.com/LitoMore/singlepath/blob/main/references/monochrome.md)：用“分层”可以让下层图形独自让出整道缝隙，用“居中”则可以让相邻图形平均分摊缝隙。\n\n### 在微信读书图标里挑出书页\n\n[微信读书图标](https://github.com/LitoMore/singlepath/blob/main/references/monochrome.md#weread-example)起初让转换器卡在了渐变引用上。等 Singlepath 能读取渐变之后，自动镂空仍然选中了对话气泡，却漏掉了书页。\n\n![原版微信读书图标、只镂空气泡的结果，以及在网页应用中同时镂空气泡和打开的书的结果。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-17/weread.svg)\n\n*在浏览器中，只镂空气泡会留下实心底座；加上书页的渐变后，中间的折痕会显现出来，书下方那道细边也得以保留。*\n\n我想保留蓝色边框，并把两块浅色区域都镂空。现在镂空功能允许我同时选择多个颜色填充。[自动建议](https://github.com/LitoMore/singlepath/blob/main/references/monochrome.md#review-an-automatic-cutout)会判断哪种颜色构成外缘，并比较相近的色调。对这个文件，它同时选中了气泡和书页渐变。\n\n准备这些插图时，我还发现了一个细节：命令行报告了同样的两种填充，但导出的 SVG 中书页仍然是实心的。上面的浏览器输出展示了在图标尺寸下应该检查什么：两个圆点、中间的折痕和那道细边都应当清晰可见。\n\n### 通过代理或终端使用 Singlepath\n\n我把这些视觉检查写进了 [Singlepath 技能](https://github.com/LitoMore/singlepath/blob/main/SKILL.md)。网页应用里的 [AI Skill 按钮](https://github.com/LitoMore/singlepath/commit/706fb2728ddcdb1a2995dfbf4adc40a96a44e6c8)可以复制安装命令和示例提示词。\n\n```sh\nnpx skills add LitoMore/singlepath\n```\n\n> Use $singlepath to convert icon.svg to one monochrome path. Compare Union, Cutout and Gap at 16 px and show me which details change.\n\n我还在 npm 上发布了 [Singlepath 0.0.1](https://www.npmjs.com/package/singlepath/v/0.0.1)，包含命令行工具、Node.js API 和 TypeScript 类型声明。对于多色图标，这条[命令](https://github.com/LitoMore/singlepath/blob/main/references/cli.md#compare-multicolor-drafts)会把所有可用的草稿以及并排对比图保存到一个新文件夹里。\n\n```sh\nnpx singlepath candidates icon.svg -o designs\n```\n\n当初让我入门的 [Simple Icons 贡献指南](https://github.com/simple-icons/simple-icons/pull/15229)现在推荐使用 Singlepath。它要求贡献者在 24 px 下对比原图标和转换后的图标，如果合并处理藏掉了细节，就试试镂空或留缝。指南还链接了两个技能：一个用于转换现有 SVG，另一个用于[对照官方图稿进行检查](https://github.com/simple-icons/simple-icons/pull/15227)。\n\n### 无需重新部署网站就能检查改动\n\n网站上线后，我发现 GitHub Actions 只负责部署。于是我为拉取请求和推送到 `main` 的操作添加了一个 [CI 工作流](https://github.com/LitoMore/singlepath/commit/f0f471021a83075ba04a1de7ee72e7676676a339)。它在最新版 Node.js 上用一个作业依次运行 XO、TypeScript 检查和测试，然后构建 npm 包和网页应用。\n\n[第一次运行](https://github.com/LitoMore/singlepath/actions/runs/50045421760)使用了 Node.js 26.15.0，45 个测试全部通过，两项构建都成功了。这次推送只改了 CI 和贡献指南，所以 [Pages 的路径过滤规则](https://github.com/LitoMore/singlepath/commit/b54305b0db94b948e30c8b6778785d5a62a601d9)没有触发部署。",
+      "blockHashes": [
+        "12cc4058b2bbd139cf999321363900f5c8824c7fa9935a85587826b2eb1f5e2b",
+        "d584af9f78704a1a08f932cd4fc28fc6f34847df193e014bfb38f9d3277e28d4",
+        "d0af24f9f64a1327f3ff891a02cc8860b6b252358574d502ef6dff73a36fc800",
+        "e72f589c2709aad93d22617919ac53a6c00a75f910d6920d45bbd6cd518b24bd",
+        "b3798b3c9c031395c08efbb0b42687062886e456cef26840d3a74b65540360cc",
+        "089ebc74f54f2ad47c469e0476a176d275f605914bb1b663ab3c29f84362ea42",
+        "c2c8595364235e5b9f4befbc0c5ddaaf853caa3a3261dde366c36e561249b506",
+        "30f79832cf5e6f0299437ac77f0c055959c07a26c9a288ea4091fa60e114f482",
+        "15e8f8152f275a1f98356b9ecfcac7dc5d91cc23da46c398ce094e8617c22116",
+        "1c11a9b9b63122eeda20982269a790610195d9c53a8c06d5769a01ee67098d4e",
+        "9bf1f20064188e823e95d0e847474b9a6bff887ec3ba90e6b8234664e3c95972",
+        "2206feeb38794905cc722348f08ed837c45370bdb1005d6268565cd15400d36b",
+        "00ffd0f94586ce71fe6e08fac91acdc29589464849fb411d175530934f357455",
+        "941e62f86450d9d41c87a1f81580bd11bf905f1f60af7752c46b05b36b237896",
+        "990aeb5e12653746c605b9fc468d4cabc677b7e6c8ff22540721bcaedf5fc7cb",
+        "2ead9856dd972ca58746a0df72c8fb9274e68faeed3a7dc003c0f05cbdc90a9a",
+        "79becc7761f19712c961fd16d21b5ee5a62f9985fa558ad7d5196ef084f58ca1",
+        "de4a04e148b8fea652e04d4fb447b28ef2c75f5cc8cb2b2d435e92d185494842",
+        "0259e37a228420f2c06db756a6017009ecf2313160e73d39b706ae7215286268",
+        "02a3dc0c465a3ec945be02ba9e95a5187e811dad0841206dcd6d703875b99a12",
+        "7aad964ebe3c6b9513a47c2814f7cdbf5ff4e9a459e6f054f2c8e267f8714566",
+        "63e67bb0a8ec8c832a786085e1c6c2a9fd4204e955bc624f4da514ac8f191a72",
+        "e8491e3e67d2c3019c8f63597040e6fc58dfc79d42732239d69a480ec0b8077b",
+        "fbadddee115c77dadfc154a90059de27375d09f120af3a5df43822cc669a9af1",
+        "4a5eb532bac51bc16eb51c4af120b77810da8328d5a140992d228d79808b94ac",
+        "6183e9a45d55b3a65fbc2dff46a13eac7fdc417814a963b3980e3531d4d0b099",
+        "3382cb4a145eb71b84ec0c856c6e1612bfad0ea05d220aeb0da5a4b59c253bce",
+        "a82dd6e409c271b55b64e6cee115f6183376a99d7277886fab5ed533e9c281b0",
+        "275bff5a72cfa55a5f17ec380ddd76ef8e511555bab4929618bb0440ad36d897",
+        "1d963aacf1a523b6ad779b6db6b9aae4bb02109e31f69d8c38aaaffe272d9e73",
+        "c1920466e5762aca6f103adb8acbb3f35b5d8a5f6ee75d104b14a8791c11b37e"
+      ]
     },
     "2026-12-16": {
       "sourceHash": "86ed4ce3566c39dc87af62e4e7569ff70a429b2d46e77029ec3a47a48594fb95",
@@ -110,7 +620,32 @@
       "titleZh": "把 Simple Icons 审查流程做成技能",
       "summaryEn": "I turned my manual Inkscape workflow for reviewing Simple Icons into a skill that overlays a submission on the original logo and measures the differences from the paths. It caught a slanted edge in Beszel and showed most of Qwen's difference was just positioning.",
       "summaryZh": "我把手动用 Inkscape 审查 Simple Icons 的流程做成了一个技能，它会把提交的图标叠在原始标志上，并直接根据路径测量差异。它发现了 Beszel 图标中略微倾斜的边缘，也显示 Qwen 的大部分差异只是位置偏移。",
-      "bodyZh": "我把[我手动使用 Inkscape 的流程](https://github.com/simple-icons/simple-icons/discussions/9351)用于审查 Simple Icons，做成了一个[技能](https://github.com/simple-icons/skills/blob/62e9adcef7809f1bc4cb27b2f05a98695061dee5/skills/simple-icons-icon-review/SKILL.md)。\n\n## 将图标 PR 与原始标志对比\n\n以前我要下载两个 SVG，把官方标志缩放到 24 × 24 的画布内，居中并重新着色，这样才能看出两个形状哪里不同。[技能的第一版](https://github.com/simple-icons/skills/commit/d89ab663d8f2f6ac36c25fd6a6b7808419698f8e)把灰色的原图放在黑色提交图标上方的单独图层里。这让我很容易就发现了 [Beszel](https://github.com/simple-icons/simple-icons/pull/15222) 中字母 B 底边略微倾斜，尽管该图标通过了 lint 检查。\n\n我先从像素对比入手，后来用 [Skia PathOps](https://api.skia.org/SkPathOps_8h.html) [直接根据路径测量差异区域的面积](https://github.com/simple-icons/skills/commit/62e9adcef7809f1bc4cb27b2f05a98695061dee5)。在 `diff.svg` 中，红色表示提交的图标多出的部分，蓝色表示缺失的部分。隐藏灰色的重叠图层后，就只剩这两个区域。\n\n### 有多少差异只是位置问题？\n\n在 [Qwen 的更新](https://github.com/simple-icons/simple-icons/pull/15225/commits/22812d4ff3ea0ec91e2bb2fc612efe93d5969a3c)中，图标大约偏左 0.2 px。与 [Qwen 自己的 SVG](https://github.com/QwenLM/qwen-code/blob/dd7b0be93be1abd41f778588b3407496940e4931/packages/web-shell/client/public/assets/icon.svg) 相比，红色和蓝色区域占合并面积的 5.18%。对提交图标的副本进行缩放和居中后，这一比例降到了 0.18%。剩余最大的轮廓差异约为 0.035 px，位于标志顶部附近。\n\n我试过轮廓热力图，但觉得在叠加图中更容易看出差异。现在技能默认显示叠加图以及红色和蓝色区域。热力图仍可通过 `--heatmap` 使用。\n"
+      "keywordsEn": [
+        "Simple Icons",
+        "Inkscape",
+        "SVG",
+        "icon review"
+      ],
+      "keywordsZh": [
+        "Simple Icons",
+        "Inkscape",
+        "SVG",
+        "图标审查"
+      ],
+      "projects": [
+        "simple-icons"
+      ],
+      "slug": "simple-icons-review-skill",
+      "bodyZh": "我把[我手动使用 Inkscape 的流程](https://github.com/simple-icons/simple-icons/discussions/9351)用于审查 Simple Icons，做成了一个[技能](https://github.com/simple-icons/skills/blob/62e9adcef7809f1bc4cb27b2f05a98695061dee5/skills/simple-icons-icon-review/SKILL.md)。\n\n## 将图标 PR 与原始标志对比\n\n以前我要下载两个 SVG，把官方标志缩放到 24 × 24 的画布内，居中并重新着色，这样才能看出两个形状哪里不同。[技能的第一版](https://github.com/simple-icons/skills/commit/d89ab663d8f2f6ac36c25fd6a6b7808419698f8e)把灰色的原图放在黑色提交图标上方的单独图层里。这让我很容易就发现了 [Beszel](https://github.com/simple-icons/simple-icons/pull/15222) 中字母 B 底边略微倾斜，尽管该图标通过了 lint 检查。\n\n我先从像素对比入手，后来用 [Skia PathOps](https://api.skia.org/SkPathOps_8h.html) [直接根据路径测量差异区域的面积](https://github.com/simple-icons/skills/commit/62e9adcef7809f1bc4cb27b2f05a98695061dee5)。在 `diff.svg` 中，红色表示提交的图标多出的部分，蓝色表示缺失的部分。隐藏灰色的重叠图层后，就只剩这两个区域。\n\n### 有多少差异只是位置问题？\n\n在 [Qwen 的更新](https://github.com/simple-icons/simple-icons/pull/15225/commits/22812d4ff3ea0ec91e2bb2fc612efe93d5969a3c)中，图标大约偏左 0.2 px。与 [Qwen 自己的 SVG](https://github.com/QwenLM/qwen-code/blob/dd7b0be93be1abd41f778588b3407496940e4931/packages/web-shell/client/public/assets/icon.svg) 相比，红色和蓝色区域占合并面积的 5.18%。对提交图标的副本进行缩放和居中后，这一比例降到了 0.18%。剩余最大的轮廓差异约为 0.035 px，位于标志顶部附近。\n\n我试过轮廓热力图，但觉得在叠加图中更容易看出差异。现在技能默认显示叠加图以及红色和蓝色区域。热力图仍可通过 `--heatmap` 使用。\n",
+      "blockHashes": [
+        "4ad8c0e0593c23298f269d2c297c4d3ef4536ed6f62303bcfb9a954151121ecd",
+        "f0761daa220ef4cb68bd4bc41b18c4221a6c58913d687840cd78a3cfc3d872a4",
+        "3196afaa633e018687ce6cecfe4cbbdeb6688c5290474f5eb3e59e05a7cd707f",
+        "5151687a510662fbe5ca47758f5cb09cd5db33f6795d7560016bccbc57d31702",
+        "24c8e02f3dcdc0ace707b9801bdb896fad83a028de929b7cc6a85341fdbf905d",
+        "171618adfa722f9365ea84d91d6146aee187b98372c69046a75d45844195a9dd",
+        "acdee03cc8bd475717d152aad98ef9c65c8b2181a6953d1d93ca3ff255162117"
+      ]
     },
     "2026-12-15": {
       "sourceHash": "5378e0f68a9794c332fd03dea1599e37bc9f4159dc60190e6c3dd219f895f860",
@@ -118,7 +653,24 @@
       "titleZh": "写作指南新增按项目分组的每日笔记规则",
       "summaryEn": "I updated the writing guide for notes that cover more than one project. New details join existing sections, and a second project's sections are grouped under their own heading while keeping order and links.",
       "summaryZh": "我更新了写作指南，用来处理涉及多个项目的笔记。新细节会并入已有章节；出现第二个项目时，会把各项目的章节分别归到同一标题下，并保持原有顺序和链接。",
-      "bodyZh": "我更新了写作指南，用来处理涉及多个项目的笔记。\n\n## 按项目整理每日笔记\n\n如果新的细节适合放进已有章节，我就把它并入那里。如果第二个项目需要单独的章节，我会把第一个项目的各个章节归到同一个标题下，保持它们的顺序和链接，再把新项目加在末尾。[12 月 14 日的笔记](https://github.com/litomore-live/notes/blob/fd75903c4e3b7a626de6518f69109819a21830fa/notes/2026/2026-12-14.md)就是一个例子：三条 Agent Discord Presence 的更新放在一起，后面是 Bilibili 播放队列。[写作指南变更](https://github.com/litomore-live/notes/commit/6c23dade9f984ce8a13c966afdcbb1ceaac67b73)\n"
+      "keywordsEn": [
+        "Markdown",
+        "stream notes",
+        "writing guide"
+      ],
+      "keywordsZh": [
+        "Markdown",
+        "直播笔记",
+        "写作指南"
+      ],
+      "projects": [],
+      "slug": "project-based-stream-notes",
+      "bodyZh": "我更新了写作指南，用来处理涉及多个项目的笔记。\n\n## 按项目整理每日笔记\n\n如果新的细节适合放进已有章节，我就把它并入那里。如果第二个项目需要单独的章节，我会把第一个项目的各个章节归到同一个标题下，保持它们的顺序和链接，再把新项目加在末尾。[12 月 14 日的笔记](https://github.com/litomore-live/notes/blob/fd75903c4e3b7a626de6518f69109819a21830fa/notes/2026/2026-12-14.md)就是一个例子：三条 Agent Discord Presence 的更新放在一起，后面是 Bilibili 播放队列。[写作指南变更](https://github.com/litomore-live/notes/commit/6c23dade9f984ce8a13c966afdcbb1ceaac67b73)\n",
+      "blockHashes": [
+        "c3b8e36cec295097bdfdf1ce1afc451495272da12bbbfd40b9ee4688fa322962",
+        "c444eaafe0cb163ec8688ece64767d6be2c9bed7e01e714211336a82325110fe",
+        "2a18691e421f448b4e03bff9319d3694ff2cb0c474a58bc0c5bf2d95597c040b"
+      ]
     },
     "2026-12-14": {
       "sourceHash": "21ac5a333f304b5286d7cb63695f78be9788798d835ad8a7ba5c74b87993dfcb",
@@ -126,15 +678,80 @@
       "titleZh": "按会话控制 Discord 分享，并改进语音播放队列",
       "summaryEn": "Agent Discord Presence gained per-session pause controls, better handling of interrupted replies, and GitHub Actions desktop tests. blivechat-say now plays the oldest ready message instead of waiting on a slow Fish Audio request.",
       "summaryZh": "Agent Discord Presence 新增按会话暂停分享的控制，改进了对中断回复的处理，并用 GitHub Actions 运行桌面端测试。blivechat-say 现在会播放最早准备好的消息，不再被缓慢的 Fish Audio 请求拖住。",
-      "bodyZh": "今天我做了两个项目。Agent Discord Presence 控制我的 Discord 个人资料上显示什么内容，`blivechat-say` 则在直播中朗读 Bilibili 弹幕。\n\n## Agent Discord Presence\n\n我为单个 Pi 会话添加了分享控制，修复了多个 agent 处理中断回复的方式，并为桌面应用配置了自动化测试。\n\n### 为单个 Pi 会话暂停 Discord 分享\n\n现在我可以在 Pi 中运行 `/adp status`，查看 Discord 是否已连接，以及当前会话是否就是显示在我个人资料上的那个。如果我想继续工作但不分享，`/adp clear` 只会暂停当前会话。其他会话继续运行，`/adp resume` 则可以恢复这个会话。\n\n我在安装指南中加入了[通过 Pi 直接安装](https://github.com/LitoMore/agent-discord-presence/blob/b92f6ca576bcb32c422396c9857a23da70e29dd9/USAGE.md#pi)的说明。执行 `pi install npm:agent-discord-presence` 并 `/reload` 之后，Pi 会在会话打开时启动共享服务。我还精简了 [README](https://github.com/LitoMore/agent-discord-presence/blob/52b376f1573e7d061835e5b4f46d9c417ac2b25c/README.md#agent-integrations)，并按 agent 对安装说明进行了分组。\n\n### 不让未完成的回复进入 Discord 摘要\n\nOpenCode 可能在告知我们回复被中断之前，就先报告会话已空闲。这就留下了一个空档，让只有一半的回复变成了我的 Discord 动态。我修改了 [OpenCode 集成](https://github.com/LitoMore/agent-discord-presence/commit/2897c755715a5a777e49d58c121090f7784dcc62)，在生成摘要之前先检查回复是否成功完成，即使关闭了错误报告也是如此。Fleezesd 的 [Pi 修复](https://github.com/LitoMore/agent-discord-presence/commit/bcd4ebb156ef26af38b9dc874acd6ed000b9f388)会在 Pi 将某次运行标记为已中止时跳过摘要。\n\n我还为 Claude Code 添加了 [`Interrupt` 钩子](https://github.com/LitoMore/agent-discord-presence/blob/2897c755715a5a777e49d58c121090f7784dcc62/USAGE.md#claude-code)。在 Claude Code 2.1.335 或更高版本中，按 Esc 会让活动状态恢复为空闲。在 Claude Code 和 Codex 中，工具摘要预设现在都会在中断时取消待处理的摘要。\n\n### 在 GitHub Actions 上运行桌面端测试\n\n我配置了 [GitHub Actions](https://github.com/LitoMore/agent-discord-presence/blob/c4bd38c489bae3eeda6d2784e5dcbd655d332589/.github/workflows/test.yml)，在拉取请求和推送到 `main` 时运行 Node.js 和 Go 桌面端测试。这里的顺序很重要。先运行 `npm test` 会构建 `dist/desktop.js`，而 Go 集成测试需要它。\n\n## 在 `blivechat-say` 中播放最早准备好的消息\n\n过去，一个缓慢的 Fish Audio 请求会拖住它后面的所有消息。我修改了 [`blivechat-say` 的播放队列](https://github.com/litomore-live/blivechat-say/commit/4d947a109225391f0919cdda327aea534e502597)，这样如果后面的消息使用系统语音，或者 Edge TTS 已经生成完音频，它就可以先播放。\n\nFish Audio 和 Edge TTS 各自可以同时准备两条播报。朗读器会先读完当前这条，然后播放最早准备好的那条。由于这可能改变下一个发言的人，它会根据我们在直播中实际听到的顺序，来决定是否再次念出观众的名字。\n"
+      "keywordsEn": [
+        "Discord",
+        "Fish Audio",
+        "chat TTS",
+        "playback queue"
+      ],
+      "keywordsZh": [
+        "Discord",
+        "Fish Audio",
+        "弹幕朗读",
+        "播放队列"
+      ],
+      "projects": [
+        "agent-discord-presence",
+        "blivechat-say"
+      ],
+      "slug": "discord-session-chat-playback",
+      "bodyZh": "今天我做了两个项目。Agent Discord Presence 控制我的 Discord 个人资料上显示什么内容，`blivechat-say` 则在直播中朗读 Bilibili 弹幕。\n\n## Agent Discord Presence\n\n我为单个 Pi 会话添加了分享控制，修复了多个 agent 处理中断回复的方式，并为桌面应用配置了自动化测试。\n\n### 为单个 Pi 会话暂停 Discord 分享\n\n现在我可以在 Pi 中运行 `/adp status`，查看 Discord 是否已连接，以及当前会话是否就是显示在我个人资料上的那个。如果我想继续工作但不分享，`/adp clear` 只会暂停当前会话。其他会话继续运行，`/adp resume` 则可以恢复这个会话。\n\n我在安装指南中加入了[通过 Pi 直接安装](https://github.com/LitoMore/agent-discord-presence/blob/b92f6ca576bcb32c422396c9857a23da70e29dd9/USAGE.md#pi)的说明。执行 `pi install npm:agent-discord-presence` 并 `/reload` 之后，Pi 会在会话打开时启动共享服务。我还精简了 [README](https://github.com/LitoMore/agent-discord-presence/blob/52b376f1573e7d061835e5b4f46d9c417ac2b25c/README.md#agent-integrations)，并按 agent 对安装说明进行了分组。\n\n### 不让未完成的回复进入 Discord 摘要\n\nOpenCode 可能在告知我们回复被中断之前，就先报告会话已空闲。这就留下了一个空档，让只有一半的回复变成了我的 Discord 动态。我修改了 [OpenCode 集成](https://github.com/LitoMore/agent-discord-presence/commit/2897c755715a5a777e49d58c121090f7784dcc62)，在生成摘要之前先检查回复是否成功完成，即使关闭了错误报告也是如此。Fleezesd 的 [Pi 修复](https://github.com/LitoMore/agent-discord-presence/commit/bcd4ebb156ef26af38b9dc874acd6ed000b9f388)会在 Pi 将某次运行标记为已中止时跳过摘要。\n\n我还为 Claude Code 添加了 [`Interrupt` 钩子](https://github.com/LitoMore/agent-discord-presence/blob/2897c755715a5a777e49d58c121090f7784dcc62/USAGE.md#claude-code)。在 Claude Code 2.1.335 或更高版本中，按 Esc 会让活动状态恢复为空闲。在 Claude Code 和 Codex 中，工具摘要预设现在都会在中断时取消待处理的摘要。\n\n### 在 GitHub Actions 上运行桌面端测试\n\n我配置了 [GitHub Actions](https://github.com/LitoMore/agent-discord-presence/blob/c4bd38c489bae3eeda6d2784e5dcbd655d332589/.github/workflows/test.yml)，在拉取请求和推送到 `main` 时运行 Node.js 和 Go 桌面端测试。这里的顺序很重要。先运行 `npm test` 会构建 `dist/desktop.js`，而 Go 集成测试需要它。\n\n## 在 `blivechat-say` 中播放最早准备好的消息\n\n过去，一个缓慢的 Fish Audio 请求会拖住它后面的所有消息。我修改了 [`blivechat-say` 的播放队列](https://github.com/litomore-live/blivechat-say/commit/4d947a109225391f0919cdda327aea534e502597)，这样如果后面的消息使用系统语音，或者 Edge TTS 已经生成完音频，它就可以先播放。\n\nFish Audio 和 Edge TTS 各自可以同时准备两条播报。朗读器会先读完当前这条，然后播放最早准备好的那条。由于这可能改变下一个发言的人，它会根据我们在直播中实际听到的顺序，来决定是否再次念出观众的名字。\n",
+      "blockHashes": [
+        "0bbeda65eb40442d02afa5dfa2906baa682514892fb26f5401523d6ed0abafb3",
+        "34b3322b63211e5cd1a255fdc0ea3e7f110f920fb2a772b752e634b4cef95fce",
+        "dcb82c654073fc994f31a5ef94df60af639ba1d558d9d49ed569b2295d85147d",
+        "864a571b8176c14aaabdc2710e38d249e0b039afbf04debbbbf7d2b316d87e70",
+        "cd67bcb8a5360e591abc2cded26463670a4acd4da0b73cbc7f6e97bbfe344ca8",
+        "168ce5c3064da23df6dd64413a1ffe5248c43daae2bea58567e1664a080c415a",
+        "5e6bef5556773813196cf6223d518a1f84c770727c104e078941372fc17f49bc",
+        "567d4fd4244a3a4c6742b99ad1e6fa24b546e946ebf22a7d528344b74e0a7123",
+        "84ed460bd62a37921a2c93a42171c4d2c2e239f7bb41645d02ea14323d059de1",
+        "d144645d24735d87953474b860326791cd92f23a5cccaf807b9066e23d30e893",
+        "8b5bf8339ba5fe1a571663a1e1264d2a11c13dd71bbd3a9405b88f5b29d64e68",
+        "b79c86463612b3472c8fd5d21ea85d2133bbb01a27224e278b17fcf22f46fadf",
+        "1f21f44044b39915cf2b1ec28f1900ff139925a47c3d906696e62d3373c54313",
+        "b738b149c6a02dc96840f7442ad721e3cdab75b8b0fc0f99ef3c7aafac302ada"
+      ]
     },
     "2026-12-13": {
       "sourceHash": "f3856591cb012c8443f6f7c87908a032b33e56ffc871de64d3fd547033d91321",
-      "titleEn": "Per-viewer chat reader settings, a ChatGPT Discord plugin and a Bambu Lab widget",
+      "titleEn": "Chat voice settings, Discord and a Bambu Lab widget",
       "titleZh": "按观众设置的弹幕朗读、ChatGPT Discord 插件与 Bambu Lab 小组件",
       "summaryEn": "I added per-viewer name-skipping and volume settings to the blivechat-say chat reader, built a ChatGPT desktop plugin for Agent Discord Presence, and made a Bambu Lab printer widget for Await. The plugin still needs an end-to-end test in a ChatGPT thread, and the widget still needs a real printer.",
       "summaryZh": "我为 blivechat-say 弹幕朗读器加入了按观众设置的跳过称呼和音量调节，为 Agent Discord Presence 做了 ChatGPT 桌面端插件，并为 Await 做了 Bambu Lab 打印机小组件。插件还需在 ChatGPT 对话中端到端测试，小组件还需用真实打印机验证。",
-      "bodyZh": "我为我的 Bilibili 弹幕朗读器 `blivechat-say` 加入了两项按观众单独设置的功能，为 Agent Discord Presence 做了一个 ChatGPT 桌面端插件，还为 Await 做了一个 Bambu Lab 打印机小组件。\n\n## 朗读时跳过某位观众的名字\n\n默认情况下，只要中间有别人发言，朗读器就会再次念出这位观众的名字。现在我可以让常规弹幕[跳过这位观众的开场称呼](https://github.com/litomore-live/blivechat-say/commit/33872d83ca60b995c8f6add59969f7f573012d83)。醒目留言（Super Chat）和其他播报仍然会带上名字。\n\n## 单独调节某位观众的音量\n\n如果某位观众的声音太大，我可以[调整他的音量](https://github.com/litomore-live/blivechat-say/commit/05b7b4403772d9b822270ca0329e3548442dd7e3)，而不影响其他人。在本地控制台里，我可以把他的倍数设为 `0.8`，并在保存前用他当前的声音试听。即使他切换了声音或服务商，这个倍数也会保留。\n\n## 从 ChatGPT 桌面端分享 Discord 动态\n\n我想看看 Agent Discord Presence 有多少能复用到 ChatGPT 插件里。我先从桌面端入手，让这个[插件](https://github.com/LitoMore/agent-discord-presence/commit/270caf5812b61a6853f9f0c5a46599b4965ebfae)能和我的智能体钩子使用同一个本地服务。在本地对话中，我可以让 ChatGPT 显示“Planning a trip”，下方附上“Kyoto”，也可以查看当前动态，或清除动态而不影响其他智能体。\n\n我很喜欢这个插件的紫色机器人，于是也把它做成了桌面应用的图标。我还做了一个产品网站和[隐私页面](https://github.com/LitoMore/agent-discord-presence/blob/270caf5812b61a6853f9f0c5a46599b4965ebfae/PRIVACY.md)，但网站暂未发布。构建通过后，我把代码推送到了 `main`。[本地安装](https://github.com/LitoMore/agent-discord-presence/blob/270caf5812b61a6853f9f0c5a46599b4965ebfae/USAGE.md#chatgpt-desktop)已通过真实的 Discord 连接检查。我还需要在 ChatGPT 桌面端的对话中完整测试一遍。\n\n## 在 Await 中看着打印一层层长高\n\n我之前[在 Raycast 里做的 Bambu Lab 小组件](2026-12-11.md#bambu-lab-printer-status-in-raycast)让我想到了做一个 [Await 小组件](https://github.com/LitoMore/await-widgets/tree/7b4fac352f7e041ab20a3cb42fcec1b2f566037e/widgets/bambu-lab)。小尺寸版本把打印百分比放在最显眼的位置。中尺寸版本在一个逐层填充的立方体旁边显示预计完成时间。演示中，这个立方体在 180 层的打印任务里已打到第 132 层，而打印机报告的进度是 63%。打印机空闲时，小组件会显示 AMS 中的耗材颜色。\n\n实时更新需要在同一网络的电脑上运行一个[只读服务](https://github.com/LitoMore/await-widgets/tree/7b4fac352f7e041ab20a3cb42fcec1b2f566037e/services/bambu-lab)。它读取打印机的 MQTT 报告，并通过 HTTP 提供给 Await。两种尺寸都已在我的 Mac 上的 Await 中渲染成功，该服务也已用模拟打印机测试通过。我还需要用真实打印机试一试。\n"
+      "keywordsEn": [
+        "Bilibili",
+        "Discord",
+        "ChatGPT",
+        "Bambu Lab",
+        "chat TTS"
+      ],
+      "keywordsZh": [
+        "Bilibili",
+        "Discord",
+        "ChatGPT",
+        "Bambu Lab",
+        "弹幕朗读"
+      ],
+      "projects": [
+        "blivechat-say",
+        "agent-discord-presence"
+      ],
+      "slug": "chat-reader-discord-plugin",
+      "bodyZh": "我为我的 Bilibili 弹幕朗读器 `blivechat-say` 加入了两项按观众单独设置的功能，为 Agent Discord Presence 做了一个 ChatGPT 桌面端插件，还为 Await 做了一个 Bambu Lab 打印机小组件。\n\n## 朗读时跳过某位观众的名字\n\n默认情况下，只要中间有别人发言，朗读器就会再次念出这位观众的名字。现在我可以让常规弹幕[跳过这位观众的开场称呼](https://github.com/litomore-live/blivechat-say/commit/33872d83ca60b995c8f6add59969f7f573012d83)。醒目留言（Super Chat）和其他播报仍然会带上名字。\n\n## 单独调节某位观众的音量\n\n如果某位观众的声音太大，我可以[调整他的音量](https://github.com/litomore-live/blivechat-say/commit/05b7b4403772d9b822270ca0329e3548442dd7e3)，而不影响其他人。在本地控制台里，我可以把他的倍数设为 `0.8`，并在保存前用他当前的声音试听。即使他切换了声音或服务商，这个倍数也会保留。\n\n## 从 ChatGPT 桌面端分享 Discord 动态\n\n我想看看 Agent Discord Presence 有多少能复用到 ChatGPT 插件里。我先从桌面端入手，让这个[插件](https://github.com/LitoMore/agent-discord-presence/commit/270caf5812b61a6853f9f0c5a46599b4965ebfae)能和我的智能体钩子使用同一个本地服务。在本地对话中，我可以让 ChatGPT 显示“Planning a trip”，下方附上“Kyoto”，也可以查看当前动态，或清除动态而不影响其他智能体。\n\n我很喜欢这个插件的紫色机器人，于是也把它做成了桌面应用的图标。我还做了一个产品网站和[隐私页面](https://github.com/LitoMore/agent-discord-presence/blob/270caf5812b61a6853f9f0c5a46599b4965ebfae/PRIVACY.md)，但网站暂未发布。构建通过后，我把代码推送到了 `main`。[本地安装](https://github.com/LitoMore/agent-discord-presence/blob/270caf5812b61a6853f9f0c5a46599b4965ebfae/USAGE.md#chatgpt-desktop)已通过真实的 Discord 连接检查。我还需要在 ChatGPT 桌面端的对话中完整测试一遍。\n\n## 在 Await 中看着打印一层层长高\n\n我之前[在 Raycast 里做的 Bambu Lab 小组件](2026-12-11.md#bambu-lab-printer-status-in-raycast)让我想到了做一个 [Await 小组件](https://github.com/LitoMore/await-widgets/tree/7b4fac352f7e041ab20a3cb42fcec1b2f566037e/widgets/bambu-lab)。小尺寸版本把打印百分比放在最显眼的位置。中尺寸版本在一个逐层填充的立方体旁边显示预计完成时间。演示中，这个立方体在 180 层的打印任务里已打到第 132 层，而打印机报告的进度是 63%。打印机空闲时，小组件会显示 AMS 中的耗材颜色。\n\n实时更新需要在同一网络的电脑上运行一个[只读服务](https://github.com/LitoMore/await-widgets/tree/7b4fac352f7e041ab20a3cb42fcec1b2f566037e/services/bambu-lab)。它读取打印机的 MQTT 报告，并通过 HTTP 提供给 Await。两种尺寸都已在我的 Mac 上的 Await 中渲染成功，该服务也已用模拟打印机测试通过。我还需要用真实打印机试一试。\n",
+      "blockHashes": [
+        "a4c200419fe0485a54ee95f535e2b4114cb30702a38f1d1ed0a8abab668abd97",
+        "15b004568511bc73a3f5fc53cd185e825b56a86bb73627af6f9da4d63baa19c6",
+        "9f9ab294e370bf8fd61626f4c814887479f4d17ec6fd3840ba3a6de0fde7d7a3",
+        "ccb54ef10354a776bbc5effab1d452aaa4c9a8eaeae72a912956bcc82fbfd1b2",
+        "e587dec13e7442d5c727f2dd9db77a1f9a0f70f49d2ed90b1db9d709424d2c6f",
+        "08f419e7a0a5fcb397148b354fb8ce0f83c99e7ee1d2249ffcc8b208151b1344",
+        "c9ad79d96f90bddec3f870974e748b4ba9e578327635208dbd002c4af3d03b60",
+        "ff430491df8b96c1fdb564c5ac27138d3bd304c1b44433487f9210a70a564994",
+        "d7dbac4966ee357a8bf618acbe0ccf2d808e604d4fd672427515bc5b6a52f7ed",
+        "8dafd8fdb01cdf8d7e1ec8f4ccc7c3d56f8dbcb9982b1a5af98b2ad7fe021d19",
+        "7796466624f79c844f1b6a7247291df3315e0718aee323978dff6f079995a553"
+      ]
     },
     "2026-12-11": {
       "sourceHash": "594f5b622e26431845983161a7801aec5eb9e03f70d1bf52e95948fb1612eb18",
@@ -142,7 +759,37 @@
       "titleZh": "RSS 订阅、Fish Audio 语音与 Bambu Lab 小组件",
       "summaryEn": "Stream notes now have English and Simplified Chinese RSS feeds. I added Fish Audio S3 Pro Free to my Bilibili chat reader and multi-printer support with widgets to the Bambu Lab Controller Raycast extension.",
       "summaryZh": "直播笔记现已提供英文和简体中文 RSS 订阅。我还为 B 站弹幕朗读工具加入了 Fish Audio S3 Pro Free，并为 Raycast 的 Bambu Lab Controller 扩展加入了多打印机支持和小组件。",
-      "bodyZh": "直播笔记现在提供英文和简体中文的 RSS 订阅。我还把 Fish Audio S3 Pro Free 加入了我的 Bilibili 弹幕朗读工具。\n\n## 订阅新的直播笔记\n\n如果你关注直播笔记，现在可以在阅读器中收到新文章。打开你偏好语言的笔记归档，选择其中的 RSS 链接即可。每个订阅源都包含笔记的日期、本地化的标题和摘要，以及指向完整文章的链接。[网站更新](https://github.com/litomore-live/website/commit/3b28fbf4b752aeb97b63b9cc678187a7eedc48ae)\n\n## Bilibili 弹幕中的 Fish Audio 语音\n\n我把 Fish Audio S3 Pro Free 加入了 `blivechat-say`，这样就能用克隆的声音朗读直播弹幕。在控制台中，只需一个 Model ID 就能查询语音名称并保存到语音库。保存的语音可以设为直播间默认语音，也可以指定给某位观众。通过 `/voice` 选择 Fish Audio 需要主动开启。[Fish Audio 模型查询](https://docs.fish.audio/api-reference/endpoint/model/get-model)\n\n在 macOS 上，控制台为系统语音、Edge TTS 和 Fish Audio 分别提供了独立的播放音量控制。语音库和音量设置与已有的观众选择共用同一个 SQLite 数据库。[blivechat-say 更新](https://github.com/litomore-live/blivechat-say/commit/43f3203fc55588dca9554cd7c0988d5efc5b645e)\n\n## Raycast 中的 Bambu Lab 打印机状态\n\n我为 [Bambu Lab Controller](https://github.com/raycast/extensions/pull/34884) 加入了多打印机支持。Manage Printer 和 Print File 现在使用同一份已保存的打印机列表，原有的单打印机设置会自动沿用。\n\n在 Raycast 2.16 或更高版本中，打开 Manage Widgets 即可添加所有打印机的概览，或某台打印机的卡片。卡片可以显示打印进度、剩余时间，以及喷嘴和热床温度。[Raycast Store](https://www.raycast.com/johancvl/bambu-lab)\n"
+      "keywordsEn": [
+        "RSS",
+        "Fish Audio",
+        "Bambu Lab",
+        "Raycast",
+        "chat TTS"
+      ],
+      "keywordsZh": [
+        "RSS",
+        "Fish Audio",
+        "Bambu Lab",
+        "Raycast",
+        "弹幕朗读"
+      ],
+      "projects": [
+        "website",
+        "blivechat-say"
+      ],
+      "slug": "rss-fish-audio-bambu-lab",
+      "bodyZh": "直播笔记现在提供英文和简体中文的 RSS 订阅。我还把 Fish Audio S3 Pro Free 加入了我的 Bilibili 弹幕朗读工具。\n\n## 订阅新的直播笔记\n\n如果你关注直播笔记，现在可以在阅读器中收到新文章。打开你偏好语言的笔记归档，选择其中的 RSS 链接即可。每个订阅源都包含笔记的日期、本地化的标题和摘要，以及指向完整文章的链接。[网站更新](https://github.com/litomore-live/website/commit/3b28fbf4b752aeb97b63b9cc678187a7eedc48ae)\n\n## Bilibili 弹幕中的 Fish Audio 语音\n\n我把 Fish Audio S3 Pro Free 加入了 `blivechat-say`，这样就能用克隆的声音朗读直播弹幕。在控制台中，只需一个 Model ID 就能查询语音名称并保存到语音库。保存的语音可以设为直播间默认语音，也可以指定给某位观众。通过 `/voice` 选择 Fish Audio 需要主动开启。[Fish Audio 模型查询](https://docs.fish.audio/api-reference/endpoint/model/get-model)\n\n在 macOS 上，控制台为系统语音、Edge TTS 和 Fish Audio 分别提供了独立的播放音量控制。语音库和音量设置与已有的观众选择共用同一个 SQLite 数据库。[blivechat-say 更新](https://github.com/litomore-live/blivechat-say/commit/43f3203fc55588dca9554cd7c0988d5efc5b645e)\n\n## Raycast 中的 Bambu Lab 打印机状态\n\n我为 [Bambu Lab Controller](https://github.com/raycast/extensions/pull/34884) 加入了多打印机支持。Manage Printer 和 Print File 现在使用同一份已保存的打印机列表，原有的单打印机设置会自动沿用。\n\n在 Raycast 2.16 或更高版本中，打开 Manage Widgets 即可添加所有打印机的概览，或某台打印机的卡片。卡片可以显示打印进度、剩余时间，以及喷嘴和热床温度。[Raycast Store](https://www.raycast.com/johancvl/bambu-lab)\n",
+      "blockHashes": [
+        "381cc3f53a835f74724a8bdecbbee58bfcf382756c12259b22b021233105a786",
+        "d11011aef65fd4ce0bac1d9dfa8299c868df2dabf3ac599c21b500170b51f77b",
+        "6e3a3c4ef85cd528af7f40d3700da76b03482899f6c04f9a668b16de65ed3877",
+        "c5ccc7c2c51a7b0df70a495dc0b279242217d61ca3ce4776e9b01b66c48bf000",
+        "586bde14e352c7dcacfd85cf9656d77b9755436fa7b13e8c1cadf44ce0682146",
+        "c0aa8a68e481a159bd95a3cfb9ceadca65a6cfa3102a2eea09a59e304370f46e",
+        "6873204589f98ba2a4315098db13c747609d7650a29da4cf8dd678a08252cff9",
+        "d5ac650a2d346801d2fb8b2c701ec3b495e137717bd3f210c08c82fe3521db8d",
+        "4cbd3e0f38becff945136a7ffbd1cf4ed9de6bfd8595fe12eee40f83df624e9d"
+      ]
     },
     "2026-12-10": {
       "sourceHash": "48750e1724f3d3bf43069055d7dd5c5e3d993d0d060a14a7c0c98ef7e86eae1a",
@@ -150,7 +797,26 @@
       "titleZh": "为 Simple Icons 投稿加入品牌授权检查",
       "summaryEn": "I published a skill for reviewing brand terms and proposed adding a permissions check to the Simple Icons contribution guide. The guide update is a proposal and has not been merged.",
       "summaryZh": "我发布了一个审查品牌条款的技能，并建议在 Simple Icons 贡献指南中加入授权检查。指南的修改目前只是提议，尚未合并。",
-      "bodyZh": "我发布了一个用于审查品牌条款的技能，并建议在 Simple Icons 贡献指南中加入授权检查。\n\n## 提交图标前先检查品牌授权\n\n有些图标 PR 提交时，还没有人确认 Simple Icons 能否使用该标志。我发布了一个[审查技能](https://github.com/simple-icons/skills/blob/fa780b901928c901eeca9a783ab92b47b897da39/skills/simple-icons-tos-review/SKILL.md)，帮助查找品牌的官方条款，随后又[提议更新贡献指南](https://github.com/simple-icons/simple-icons/pull/15216)。该指南草案要求贡献者在提交 issue 或 PR 之前附上相关条款的链接；若条款不明确，说明自己检查了哪些内容；并对照官方来源核实 AI 给出的任何结论。\n"
+      "keywordsEn": [
+        "Simple Icons",
+        "brand permissions",
+        "icon review"
+      ],
+      "keywordsZh": [
+        "Simple Icons",
+        "品牌授权",
+        "图标审查"
+      ],
+      "projects": [
+        "simple-icons"
+      ],
+      "slug": "simple-icons-brand-permissions",
+      "bodyZh": "我发布了一个用于审查品牌条款的技能，并建议在 Simple Icons 贡献指南中加入授权检查。\n\n## 提交图标前先检查品牌授权\n\n有些图标 PR 提交时，还没有人确认 Simple Icons 能否使用该标志。我发布了一个[审查技能](https://github.com/simple-icons/skills/blob/fa780b901928c901eeca9a783ab92b47b897da39/skills/simple-icons-tos-review/SKILL.md)，帮助查找品牌的官方条款，随后又[提议更新贡献指南](https://github.com/simple-icons/simple-icons/pull/15216)。该指南草案要求贡献者在提交 issue 或 PR 之前附上相关条款的链接；若条款不明确，说明自己检查了哪些内容；并对照官方来源核实 AI 给出的任何结论。\n",
+      "blockHashes": [
+        "cae03b210d8d49bdd1b117c66d6b550fef056e465d7002300b8a0ebed6a29c85",
+        "bd1982571c380948e55a750bcca1f4c6fc16e76d9548710ac8b01ed28cd82e05",
+        "f641f4294d7ba34bb79dd5fb037266c2bcc6e0f79646c00d04374d53606e9e73"
+      ]
     },
     "2026-12-09": {
       "sourceHash": "1f4720c18b95f20ec1393004e7ca74b7ee5306e7cf976ea29ee004b1309987c4",
@@ -158,7 +824,27 @@
       "titleZh": "客户端导航与静态 HTML 兼得",
       "summaryEn": "litomore.live flickered on page switches because each navigation loaded a new HTML document. It now uses React Router with HTML pre-rendered at build time, so Cloudflare Pages still serves static files, the homepage loads about 11% less JavaScript, and all 16 pages work without JavaScript.",
       "summaryZh": "litomore.live 切换页面时会闪烁，因为每次导航都会加载新的 HTML 文档。现在网站改用 React Router，并在构建时预渲染 HTML，Cloudflare Pages 仍提供静态文件，首页 JavaScript 体积约减少 11%，16 个页面在禁用 JavaScript 时也能正常显示。",
-      "bodyZh": "我注意到切换页面时 litomore.live 会闪烁，不明白为什么一个 React 网站会这样。导航中的每次点击都会加载一个新的 HTML 文档并重绘页面。\n\n## litomore.live 的客户端导航\n\n能不能让 React 负责导航，同时仍为每个页面提供独立的 HTML，以便搜索引擎和链接预览使用？Simple Icons 网站已经同时做到了这两点，所以我拿它作参考。当我看到路由器参与了页面渲染时，我确认了 Cloudflare Pages 是否仍能提供纯静态站点。渲染发生在 `npm run build` 期间，它会为每个英文和中文页面生成一个 `index.html`，各自带有独立的标题、描述和 Open Graph 标签。Cloudflare Pages 直接从 `dist/` 提供这些文件。[网站路由改动](https://github.com/litomore-live/website/commit/4cc285c3eb056b315662e2f01f95baecf107dfe7)\n\n使用 React Router 后，在加载下一个页面的代码时，页眉、页脚和当前页面都会保持可见。Markdown 渲染器只在打开笔记时才下载。在本地 Cloudflare Pages 预览中，首页加载的 JavaScript 按 gzip 体积计少了约 11%。禁用 JavaScript 后，生成的 16 个页面仍然都能显示内容，并包含分享所需的元数据。\n"
+      "keywordsEn": [
+        "React Router",
+        "Cloudflare Pages",
+        "static rendering"
+      ],
+      "keywordsZh": [
+        "React Router",
+        "Cloudflare Pages",
+        "静态预渲染"
+      ],
+      "projects": [
+        "website"
+      ],
+      "slug": "react-router-static-html",
+      "bodyZh": "我注意到切换页面时 litomore.live 会闪烁，不明白为什么一个 React 网站会这样。导航中的每次点击都会加载一个新的 HTML 文档并重绘页面。\n\n## litomore.live 的客户端导航\n\n能不能让 React 负责导航，同时仍为每个页面提供独立的 HTML，以便搜索引擎和链接预览使用？Simple Icons 网站已经同时做到了这两点，所以我拿它作参考。当我看到路由器参与了页面渲染时，我确认了 Cloudflare Pages 是否仍能提供纯静态站点。渲染发生在 `npm run build` 期间，它会为每个英文和中文页面生成一个 `index.html`，各自带有独立的标题、描述和 Open Graph 标签。Cloudflare Pages 直接从 `dist/` 提供这些文件。[网站路由改动](https://github.com/litomore-live/website/commit/4cc285c3eb056b315662e2f01f95baecf107dfe7)\n\n使用 React Router 后，在加载下一个页面的代码时，页眉、页脚和当前页面都会保持可见。Markdown 渲染器只在打开笔记时才下载。在本地 Cloudflare Pages 预览中，首页加载的 JavaScript 按 gzip 体积计少了约 11%。禁用 JavaScript 后，生成的 16 个页面仍然都能显示内容，并包含分享所需的元数据。\n",
+      "blockHashes": [
+        "add2c33bcab38c9dfb617e27c4d83f5dde226dac3b3165dabd4e9f3e940af1ce",
+        "f8c8661dcbd8f304061a1c7607658a34dc222e5141ef803bfdb02cb77c21726a",
+        "9b8caf9d76a006f11bf9c582c59af255caa8bddd7f65c2e265049a58418b71fd",
+        "16b38291523a9d550d30368049ec3ab4bd6a4756418c071a56d91372cb93923a"
+      ]
     },
     "2026-12-07": {
       "sourceHash": "3567808af8d507c6bf334a5a9429764371e6c603451774781c9c814897b18a82",
@@ -166,7 +852,31 @@
       "titleZh": "B 站语音设置的本地控制台与更好用的音色选择器",
       "summaryEn": "I added a viewer page to the local blivechat-say console showing each viewer's voice, daily changes and lock state. I also reworked the website's voice picker filters and the homepage player layout.",
       "summaryZh": "我在本地 blivechat-say 控制台里加入了观众页面，可查看每位观众的音色、今日更换次数和锁定状态；同时重做了网站的音色筛选和首页播放器布局。",
-      "bodyZh": "有时我想查看某位观众在 B 站弹幕里正在使用哪种音色。庞大的 JSON 设置文件里只有我设定的规则，而观众当前选择的音色和每日更换次数则保存在 SQLite 里。今天我想把这些信息和规则放在一起查看。我还更新了观众在我的网站上浏览和试听音色的方式。\n\n## B 站语音设置的浏览器控制台\n\n对于本地的 `blivechat-say` 控制台，我让智能体把已经在弹幕里选过音色的观众也纳入进来。观众页面在打开期间会实时更新，显示每位观众当前的音色偏好、今天已用的更换次数，以及音色是否被锁定。保存发音规则时会保留观众的音色选择。[控制台改动](https://github.com/litomore-live/blivechat-say/commit/f046779ce10212a6df9766f6fbfe5f0034a34bb5)\n\n想试用的话，在 `blivechat-say` 中运行 `npm run ui`，然后打开 `http://127.0.0.1:3210`。开播前，你可以在运行控制台的电脑上试听系统音色或 Edge 音色，选择要播报的事件，并编辑发音规则和忽略列表。运行中的插件在保存后会应用大部分更改。[控制台指南](https://github.com/litomore-live/blivechat-say/blob/main/README.md#open-the-local-settings-ui)\n\n## 浏览和试听弹幕音色\n\n我网站上的下拉菜单让人很难一眼看出有哪些可用音色，所以我要求把筛选项放到音色卡片上方。方言、来源、地区和音质现在各占一行，并显示匹配数量，卡片按方言分组。占满整行宽度的搜索框在获得焦点时会高亮边框。你可以试听任意卡片上的示例，并把它的 `/voice` 命令复制到 B 站弹幕中来切换音色。[音色选择器改动](https://github.com/litomore-live/website/commit/927ba281a79afbd831f3d1721191f18dfe036ecc)\n\n在英文首页上，较长的笔记标题会换行，并在相邻的播放器下方留出空白。我想重新设计播放器布局。新的显示区域展示音色名称、来源、方言、波形和时长，下方是带文字标签的播放按钮以及上一个和下一个控件。首页的两张卡片现在根据各自内容调整大小。较长的笔记标题在一行后以省略号结尾，打开笔记即可阅读完整标题。[首页改动](https://github.com/litomore-live/website/commit/d37f8563f05dd0d9e8ff97d13eddf0d4817c1b06)\n"
+      "keywordsEn": [
+        "Bilibili",
+        "chat TTS",
+        "voice picker"
+      ],
+      "keywordsZh": [
+        "Bilibili",
+        "弹幕朗读",
+        "音色选择"
+      ],
+      "projects": [
+        "blivechat-say",
+        "website"
+      ],
+      "slug": "bilibili-chat-voice-picker",
+      "bodyZh": "有时我想查看某位观众在 B 站弹幕里正在使用哪种音色。庞大的 JSON 设置文件里只有我设定的规则，而观众当前选择的音色和每日更换次数则保存在 SQLite 里。今天我想把这些信息和规则放在一起查看。我还更新了观众在我的网站上浏览和试听音色的方式。\n\n## B 站语音设置的浏览器控制台\n\n对于本地的 `blivechat-say` 控制台，我让智能体把已经在弹幕里选过音色的观众也纳入进来。观众页面在打开期间会实时更新，显示每位观众当前的音色偏好、今天已用的更换次数，以及音色是否被锁定。保存发音规则时会保留观众的音色选择。[控制台改动](https://github.com/litomore-live/blivechat-say/commit/f046779ce10212a6df9766f6fbfe5f0034a34bb5)\n\n想试用的话，在 `blivechat-say` 中运行 `npm run ui`，然后打开 `http://127.0.0.1:3210`。开播前，你可以在运行控制台的电脑上试听系统音色或 Edge 音色，选择要播报的事件，并编辑发音规则和忽略列表。运行中的插件在保存后会应用大部分更改。[控制台指南](https://github.com/litomore-live/blivechat-say/blob/main/README.md#open-the-local-settings-ui)\n\n## 浏览和试听弹幕音色\n\n我网站上的下拉菜单让人很难一眼看出有哪些可用音色，所以我要求把筛选项放到音色卡片上方。方言、来源、地区和音质现在各占一行，并显示匹配数量，卡片按方言分组。占满整行宽度的搜索框在获得焦点时会高亮边框。你可以试听任意卡片上的示例，并把它的 `/voice` 命令复制到 B 站弹幕中来切换音色。[音色选择器改动](https://github.com/litomore-live/website/commit/927ba281a79afbd831f3d1721191f18dfe036ecc)\n\n在英文首页上，较长的笔记标题会换行，并在相邻的播放器下方留出空白。我想重新设计播放器布局。新的显示区域展示音色名称、来源、方言、波形和时长，下方是带文字标签的播放按钮以及上一个和下一个控件。首页的两张卡片现在根据各自内容调整大小。较长的笔记标题在一行后以省略号结尾，打开笔记即可阅读完整标题。[首页改动](https://github.com/litomore-live/website/commit/d37f8563f05dd0d9e8ff97d13eddf0d4817c1b06)\n",
+      "blockHashes": [
+        "3b78b5feeaa7eba4309904af16528bd6773b19cfb9af5ebd436a213bb7789529",
+        "b143e1c4c404dfb6c68b47e804f7882c9fef6650ddfd76dd4cf61904bd44bb72",
+        "651fd8af606a1f18785c22fc68272dd4c21556104e7ad3a6cfbb8469db2f2159",
+        "333028498050e0c5b4e8776b0187621cb266881db658b49c78ba67ea9dd898dc",
+        "314150f90084dbde9044966b31f7af4f4ed0071dd2ef2ad209a8ba0713941249",
+        "6171b0f7ddcd5e68254d590137e9b7c3b3333a8353a0783d9f0e0bd8853d9f42",
+        "2804a0d0fbfe8c670b0cabf5a1436aa434def1cb5b1006829e9aa330adbf19cc"
+      ]
     },
     "2026-12-06": {
       "sourceHash": "5cd253e1173debbc022cc80fce5991637a2e91171581a10ccad1e4be56b21f84",
@@ -174,15 +884,85 @@
       "titleZh": "等 npm 上的新版本可用后再部署 Simple Icons",
       "summaryEn": "Downstream deployments skipped Simple Icons 16.40.0 because npm took about five minutes to serve it, so an upstream environment wait timer and version check were added. I also wrote a PR-description skill and set up the CDN to purge only changed icons.",
       "summaryZh": "Simple Icons 16.40.0 发布后，网站和 CDN 一度只能从 npm 取到旧版，跳过了部署。我给上游发布工作流加了版本检查，把写 PR 描述的习惯整理成可复用的技能，也让 CDN 在部署后按需刷新图标缓存。",
-      "bodyZh": "Simple Icons 16.40.0 的发布让我看清了一点：下游部署必须等到 npm 开始提供新版本之后再进行。我还把自己写 PR 的一个习惯做成了可复用的技能，并确定了每次部署后 CDN 该如何刷新有变化的图标。\n\n## 在下游部署前确认 npm 已提供新版本\n\nnpm 和 GitHub 两边的发布任务都已结束，网站和 CDN 却仍把 `simple-icons@latest` 解析为 16.39.0，因此跳过了部署。上海时间 14:36:43，`npm publish` 已经成功。14:37:42，Rust 网站请求 16.40.0，却得到了 `ETARGET`。npm 包仓库记录的版本发布时间是 14:41:55，相隔五分钟十二秒。这与 npm 的自动恶意软件扫描相符：该扫描通常会使版本延迟约五分钟才可用，也可能需要 15 分钟或更久。npm 的公告没有说明该扫描是否使用 AI。[发版工作流运行记录](https://github.com/simple-icons/simple-icons/actions/runs/47618696470) · [网站部署记录](https://github.com/simple-icons/simpleicons.org/actions/runs/47618790557) · [CDN 部署记录](https://github.com/LitoMore/simple-icons-cdn/actions/runs/47618783007) · [Rust 网站日志](https://github.com/simple-icons/simple-icons-website-rs/actions/runs/47618791592/job/145984966512) · [npm 的扫描公告](https://github.blog/changelog/2026-07-28-npm-publish-time-malware-scanning-and-dual-use-metadata/)\n\n上游仓库的 `npm-availability` 环境设置了 10 分钟的等待计时器。等待期间不占用运行器时间，也不会增加计费分钟数。在 PR #15213（`f8ab597`）中，计时器到期后由一个作业检查 `simple-icons@latest`。只有它与已发布的版本一致，才会触发网站、字体和 CDN 的部署。npm 公共包仓库返回了预期版本。在模拟中，版本过旧和查询失败都会使检查终止。[GitHub 等待计时器文档](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#wait-timer) · [Simple Icons PR #15213](https://github.com/simple-icons/simple-icons/pull/15213)\n\n## 为审阅者而写 PR 描述\n\n对于小型 PR，我觉得写几句话、不加标题就够了。GitHub Actions 已经会显示哪些检查通过，再单列一节「验证」，我就得把同样的信息读两遍。较复杂的改动则可以多解释一点。\n\n我想把这个习惯演示给直播间的观众看，所以请智能体把它整理成 `write-pr-description` 技能。我们以这次改动本身作为示例，智能体起草了一个标题和两句话。我在想，这样的技能算不算智能体框架（agent harness）的一部分。如果不交代写法，智能体即使把事情说准了，也容易写得太长。[查看该技能](https://github.com/LitoMore/skills/blob/d932885958dd6f0d5bf2679c8cacf91308bdf8cc/skills/write-pr-description/SKILL.md)\n\n## 只清除受影响图标的缓存\n\n每周发布之后，Cloudflare 仍可能为已有图标返回旧版 SVG，也可能因为缓存了先前的 404，继续对新图标返回 404。现在，CDN 工作流会从两个版本的 npm 包中读取 SVG 文件和默认颜色，并在不运行包内 JavaScript 的情况下计算哈希。对比 16.39.0 与 16.40.0 时，它发现了新增的 `braveorigin` 图标以及 `googleearthengine` 的变化。被移除的图标同样会进入清除列表。[CDN 改动](https://github.com/LitoMore/simple-icons-cdn/commit/cecd86c689441d5cafb4c491ddbd0a8ce7ae97df)\n\nFly.io 部署成功后，工作流会按标签清除 Cloudflare 上每个受影响图标的缓存。颜色和尺寸变体共用该标签，已缓存的 404 也是如此，所以即使某个地址在图标添加前返回过 404，再次访问时也能拿到新的 SVG。工作流还会按图标的标准路径前缀清缓存，让早先缓存的内容也能刷新。我为 `simpleicons.org` 配置了一个具有 `Cache Purge` 权限的账户级令牌，将其存放在 GitHub Actions 密钥 `CLOUDFLARE_CACHE_PURGE_TOKEN` 中，并把 `CLOUDFLARE_ZONE_ID` 设为仓库变量。[Cloudflare 缓存标签](https://developers.cloudflare.com/cache/how-to/purge-cache/purge-by-tags/) · [账户 API 令牌](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/)"
+      "keywordsEn": [
+        "Simple Icons",
+        "npm",
+        "GitHub Actions",
+        "CDN cache"
+      ],
+      "keywordsZh": [
+        "Simple Icons",
+        "npm",
+        "GitHub Actions",
+        "CDN 缓存"
+      ],
+      "projects": [
+        "simple-icons"
+      ],
+      "slug": "simple-icons-npm-deployment",
+      "bodyZh": "Simple Icons 16.40.0 的发布让我看清了一点：下游部署必须等到 npm 开始提供新版本之后再进行。我还把自己写 PR 的一个习惯做成了可复用的技能，并确定了每次部署后 CDN 该如何刷新有变化的图标。\n\n## 在下游部署前确认 npm 已提供新版本\n\nnpm 和 GitHub 两边的发布任务都已结束，网站和 CDN 却仍把 `simple-icons@latest` 解析为 16.39.0，因此跳过了部署。上海时间 14:36:43，`npm publish` 已经成功。14:37:42，Rust 网站请求 16.40.0，却得到了 `ETARGET`。npm 包仓库记录的版本发布时间是 14:41:55，相隔五分钟十二秒。这与 npm 的自动恶意软件扫描相符：该扫描通常会使版本延迟约五分钟才可用，也可能需要 15 分钟或更久。npm 的公告没有说明该扫描是否使用 AI。[发版工作流运行记录](https://github.com/simple-icons/simple-icons/actions/runs/47618696470) · [网站部署记录](https://github.com/simple-icons/simpleicons.org/actions/runs/47618790557) · [CDN 部署记录](https://github.com/LitoMore/simple-icons-cdn/actions/runs/47618783007) · [Rust 网站日志](https://github.com/simple-icons/simple-icons-website-rs/actions/runs/47618791592/job/145984966512) · [npm 的扫描公告](https://github.blog/changelog/2026-07-28-npm-publish-time-malware-scanning-and-dual-use-metadata/)\n\n上游仓库的 `npm-availability` 环境设置了 10 分钟的等待计时器。等待期间不占用运行器时间，也不会增加计费分钟数。在 PR #15213（`f8ab597`）中，计时器到期后由一个作业检查 `simple-icons@latest`。只有它与已发布的版本一致，才会触发网站、字体和 CDN 的部署。npm 公共包仓库返回了预期版本。在模拟中，版本过旧和查询失败都会使检查终止。[GitHub 等待计时器文档](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#wait-timer) · [Simple Icons PR #15213](https://github.com/simple-icons/simple-icons/pull/15213)\n\n## 为审阅者而写 PR 描述\n\n对于小型 PR，我觉得写几句话、不加标题就够了。GitHub Actions 已经会显示哪些检查通过，再单列一节「验证」，我就得把同样的信息读两遍。较复杂的改动则可以多解释一点。\n\n我想把这个习惯演示给直播间的观众看，所以请智能体把它整理成 `write-pr-description` 技能。我们以这次改动本身作为示例，智能体起草了一个标题和两句话。我在想，这样的技能算不算智能体框架（agent harness）的一部分。如果不交代写法，智能体即使把事情说准了，也容易写得太长。[查看该技能](https://github.com/LitoMore/skills/blob/d932885958dd6f0d5bf2679c8cacf91308bdf8cc/skills/write-pr-description/SKILL.md)\n\n## 只清除受影响图标的缓存\n\n每周发布之后，Cloudflare 仍可能为已有图标返回旧版 SVG，也可能因为缓存了先前的 404，继续对新图标返回 404。现在，CDN 工作流会从两个版本的 npm 包中读取 SVG 文件和默认颜色，并在不运行包内 JavaScript 的情况下计算哈希。对比 16.39.0 与 16.40.0 时，它发现了新增的 `braveorigin` 图标以及 `googleearthengine` 的变化。被移除的图标同样会进入清除列表。[CDN 改动](https://github.com/LitoMore/simple-icons-cdn/commit/cecd86c689441d5cafb4c491ddbd0a8ce7ae97df)\n\nFly.io 部署成功后，工作流会按标签清除 Cloudflare 上每个受影响图标的缓存。颜色和尺寸变体共用该标签，已缓存的 404 也是如此，所以即使某个地址在图标添加前返回过 404，再次访问时也能拿到新的 SVG。工作流还会按图标的标准路径前缀清缓存，让早先缓存的内容也能刷新。我为 `simpleicons.org` 配置了一个具有 `Cache Purge` 权限的账户级令牌，将其存放在 GitHub Actions 密钥 `CLOUDFLARE_CACHE_PURGE_TOKEN` 中，并把 `CLOUDFLARE_ZONE_ID` 设为仓库变量。[Cloudflare 缓存标签](https://developers.cloudflare.com/cache/how-to/purge-cache/purge-by-tags/) · [账户 API 令牌](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/)",
+      "blockHashes": [
+        "142b5bb46a41066d75a291164781448a106d8e76744ffd10b418d10cd25341b5",
+        "2e86239397ad8c6625846f6f91b0d7704d89606daf791b5602ef231867b39112",
+        "507b9732a8352e3941bf4c704f6fc97298b30caa43360da979d441142f759f7f",
+        "356d739cad8fc45719120eab3b063c147d5bbe8bc1b9e340bc62e05acfad27a3",
+        "bee5cf2e74fb1e64a03f7bed1e3a6107dc20dc39dbb791cea240c4e4a01029bc",
+        "e7ede8fac835b7c8d4b1808294a7e8c4d2014c7bd414d3830ee7ac69c7b0d18a",
+        "6f1ff35f979d621f41ab7e3a76a82d28a817c8e9e9d9a42a5947bed910a204d7",
+        "29377c1e260d9f582c7cbfd1359e4374920d53d509ce06a2a353a92800e04339",
+        "7bb1b9a41bc7921ac426fc8fd1ef982d21a8fe41127b4e3c44dc02fc135338d5",
+        "9ad893480f7c55928725aed201fc142ed174efeb75558a1a9644e8dbc3da4159"
+      ]
     },
     "2026-12-05": {
       "sourceHash": "c36552ac5ec43d7247a96f93cc1dcc29e8f18eda4a3fb3d5a36825132b3bd3bf",
-      "titleEn": "Reviewing an AI suggestion, and shipping the bilingual voice picker and stream notes site",
+      "titleEn": "Reviewing Kando and launching bilingual stream notes",
       "titleZh": "审查 Kando 的 AI 代码建议，上线中英双语直播笔记和弹幕语音页",
       "summaryEn": "I reviewed an AI suggestion for Kando's `--list-menus` command, finished a Bilibili chat voice picker with per-viewer limits and locks, and launched a bilingual litomore.live site with sharing cards and an incremental translation workflow.",
       "summaryZh": "我审查了 AI 为 Kando 的 --list-menus 命令提出的日志处理方案。我还上线了中英双语的直播笔记和弹幕语音页，观众可以先试听，再发弹幕切换朗读声音。",
-      "bodyZh": "今天我审查了 AI 为 Kando 的 `--list-menus` 命令给出的建议，让哔哩哔哩的观众可以选择朗读自己弹幕的声音，还为弹幕语音和直播笔记做了英文和简体中文两个版本。\n\n## 审查 AI 建议时的一个问题\n\n`kando --list-menus` 会把 JSON 输出到 stdout，方便其他应用读取菜单列表。加载旧版配置时多出一行日志，就可能让 `JSON.parse` 失败。AI 建议在 CLI 进程中替换 `globalThis.console`，把日志发送到 stderr。这让我想起以前用过的一条 ESLint 规则。仅仅为了处理一条迁移消息，就要改变每个 `console.log` 的去向，这合理吗？阅读其他模块的人完全无从得知 CLI 已经重定向了日志。[Unicorn 的 no-global-object-property-assignment 规则](https://github.com/sindresorhus/eslint-plugin-unicorn/blob/v75.0.0/docs/rules/no-global-object-property-assignment.md)\n\n迁移函数本来就会返回 `didMigration`，所以我们用它让桌面应用记录迁移成功的日志，并让 CLI 打印菜单列表。单看 JSON，两种做法可以得到同样的结果。功能看起来正常，审查时就容易忽略这项改动对整个进程的影响。审查 AI 建议时，我想多问一个问题：这几行改动还会影响哪些代码的行为？[Kando PR #1637](https://github.com/kando-menu/kando/pull/1637)\n\n## 发弹幕选择朗读声音\n\n现在你可以在弹幕语音页试听全部 31 种声音，复制播放按钮旁边的命令，发到直播间就能切换声音。我给三个 Siri 2 声音起了不同的名字，方便你在消息里区分它们。发送 `/voice Siri 2 普通话` 选择普通话，发送 `/voice Siri 2 粤语` 选择粤语，你就会听到新声音播报你的选择。[弹幕语音试听](https://litomore.live/voices/) · [弹幕语音页的改动](https://github.com/litomore-live/voices/commit/064ac035e723881e177e3dfcf0369784d22530fc)\n\n观众默认每天可以更换三次。作为主播，我可以发送 `/voice @小明 彬彬`，帮小明切换声音，不占用他当天的切换次数。我把观众通过弹幕选好的声音和当天已用的切换次数迁移到了 SQLite。现在每次更换都会同时保存声音和次数，所以我在 JSON 中编辑发音或单个用户的限制时，观众也可以正常切换。[弹幕命令与存储](https://github.com/litomore-live/blivechat-say/blob/21359583c40474abf5c02b81b3e8e0ac71d9c320/README.md#change-your-voice-in-chat)\n\n### 锁定观众的声音\n\n想锁定某个声音时，我会在 `config.json` 中设置 `users[\"小明\"].voice`。保存文件后，选定的声音就会记入 SQLite。锁定期间，小明自己的 `/voice` 命令和我的主播命令都不会改动声音和每日次数。只删除 `voice` 字段即可解锁。小明的弹幕仍会用这个声音朗读，直到下一次切换。[声音锁定文档](https://github.com/litomore-live/blivechat-say/blob/bb0698d48d4e4a2e7f8b8956f8c927540ae794fc/README.md#lock-or-unlock-a-viewers-voice)\n\n我为之前手动设置过声音的九位观众运行了 `npm start -- --migrate-initial-voices`。这九位的声音都保留了下来，并且可以在弹幕中更换。他们的发音设置仍留在 JSON 中。[迁移实现](https://github.com/litomore-live/blivechat-say/commit/bb0698d48d4e4a2e7f8b8956f8c927540ae794fc)\n\n### 用 Vite 重建弹幕语音页\n\n我发现即使修改了样式，语音页请求的仍是同一个 `styles.css`。于是我把网站迁移到了 Vite 8.4.1、React 和 TypeScript。现在生产构建会给 CSS 和 JavaScript 文件名加上内容哈希，因此一旦有改动就会产生新的 URL，浏览器在下次加载页面时即可获取。[弹幕语音页迁移到 Vite 的改动](https://github.com/litomore-live/voices/commit/f8d86bf7e7c232b27acb6dab1b9f609ec8750608)\n\n我把全部 31 张声音卡片都保留在初始 HTML 中，这样在 React 加载期间你也可以浏览列表。我在与 GitHub Pages 相同的 `/voices/` 路径下测试了生产构建，并检查了组合筛选、切换音频样本和复制弹幕命令都能正常使用。现在想在本地试用弹幕语音页，请在网站仓库中运行 `npm ci` 和 `npm run dev`。[本地开发指南](https://github.com/litomore-live/website/blob/4e5af222fc62d92d5eb87c497538e5084d63e3e8/CONTRIBUTING.md#develop-locally)\n\n## 在同一个主页看直播笔记、试听弹幕语音\n\n我买下了 `litomore.live`，并搭建了一个英文主页，你可以在这里找到直播中提到的链接，也可以在为弹幕选择声音之前先听一听。我把弹幕语音页移到了新站，并从 `voices` 中删除了旧的 React 网站、Vite 构建和 GitHub Pages 工作流。我仍在那个仓库维护命令行工具、语音合成功能、声音列表和 MP3 文件。清理之后，全部 10 个测试都通过了，我还确认网站导入的是同样的 31 种公开声音，样本逐字节完全一致。[直播笔记](https://litomore.live/notes/) · [弹幕语音试听](https://litomore.live/voices/) · [voices 仓库清理](https://github.com/litomore-live/voices/commit/d0530fc3dda0f7e1e236264aabf395f089cb4898)\n\n网站的第一版会从日期下方的一行 `<!-- website-title: ... -->` 注释中读取当天直播笔记的标题。这样我改笔记时也能顺手改标题，而且 GitHub 不会在渲染后的 Markdown 中显示该注释。笔记、声音数据或样本的变化会通过 GitHub App 触发网站更新。工作流会同步这两个来源、构建网站，并在内容变化时提交快照。[内容同步脚本](https://github.com/litomore-live/website/blob/4e5af222fc62d92d5eb87c497538e5084d63e3e8/scripts/sync-content.mjs) · [更新工作流](https://github.com/litomore-live/website/blob/4e5af222fc62d92d5eb87c497538e5084d63e3e8/.github/workflows/update.yml)\n\n## 分享网站链接时会看到什么\n\n分享预览的第一版使用笔记的标题、日期和开头段落。我在禁用 JavaScript 的情况下检查了生成的 HTML，确保链接预览服务可以直接读取。我为首页、笔记页和弹幕语音页各做了一张 1200 × 630 的像素风分享图，另外为 GitHub 仓库制作了一张深色的 1280 × 640 预览图。我把可编辑的模板和设计提示词与图片放在一起，以便日后重新生成这些卡片。[页面元数据](https://github.com/litomore-live/website/blob/4e5af222fc62d92d5eb87c497538e5084d63e3e8/src/metadata.tsx) · [分享卡片](https://github.com/litomore-live/website/tree/4e5af222fc62d92d5eb87c497538e5084d63e3e8/public/social)\n\n## 在 litomore.live 上选择语言\n\n我把一键切换语言改成了下拉菜单。点开语言菜单就能看到「English」和「简体中文」，当前语言旁有个勾。如果有人给你发了某个声音的链接，你切换语言后仍会停留在该声音上。我测试了菜单的键盘操作，也看了它在手机和桌面宽度下的表现，并检查了三篇笔记和 31 种声音的初始双语快照。复制出来的 `/voice` 命令在两种语言下用法相同。[网站改动](https://github.com/litomore-live/website/commit/019f080d83e4dbee6d8fbea6642f158c38fb89a8)\n\n## 只翻译有变化的内容\n\n我设置了一个 GitHub Agentic Workflow，让它完整阅读每篇新增或编辑过的笔记，用两种语言写出标题和简短摘要，并把正文翻译成简体中文。笔记列表和链接预览都会显示这些摘要。既然工作流会根据正文生成标题，我就从现有笔记中删除了 `website-title` 注释，并从写作说明中去掉了这一步。导入器仍会跳过旧版副本中的这类注释。对于声音，智能体会提供中文标签和问候语的英文翻译。我把工作流配置为使用我个人的 Copilot Pro 账号，并把写作说明放在网站的 `AGENTS.md` 中，这样我本地的智能体也能遵循。[本地化工作流](https://github.com/litomore-live/website/blob/019f080d83e4dbee6d8fbea6642f158c38fb89a8/.github/workflows/localize.md) · [共享写作说明](https://github.com/litomore-live/website/blob/019f080d83e4dbee6d8fbea6642f158c38fb89a8/AGENTS.md)\n\n我测试了手动润色翻译后再次同步会发生什么。每个条目都会保存其源文本的哈希，所以只要源文本不变，我的修改就会保留。改动一篇文章只会让这一篇进入队列。单独替换一个 MP3 则完全不会调用 Copilot。我还测试了一个 Markdown 链接被改动的译文，确认验证会在发布前拒绝它。与网站最新提交同步之后，我推送了双语网站，并说明了如何通过 GitHub 用 Cloudflare Pages 部署。[增量更新与验证](https://github.com/litomore-live/website/blob/019f080d83e4dbee6d8fbea6642f158c38fb89a8/scripts/localize-content.mjs) · [Cloudflare Pages 设置](https://github.com/litomore-live/website/blob/0ee26a5319d84530e8318265ab9afb59f2fa071e/MAINTENANCE.md#deploy-with-cloudflare-pages)\n"
+      "keywordsEn": [
+        "Kando",
+        "Bilibili",
+        "voice picker",
+        "stream notes"
+      ],
+      "keywordsZh": [
+        "Kando",
+        "Bilibili",
+        "音色选择",
+        "直播笔记"
+      ],
+      "projects": [
+        "website",
+        "blivechat-say"
+      ],
+      "slug": "kando-review-bilingual-stream-notes",
+      "bodyZh": "今天我审查了 AI 为 Kando 的 `--list-menus` 命令给出的建议，让哔哩哔哩的观众可以选择朗读自己弹幕的声音，还为弹幕语音和直播笔记做了英文和简体中文两个版本。\n\n## 审查 AI 建议时的一个问题\n\n`kando --list-menus` 会把 JSON 输出到 stdout，方便其他应用读取菜单列表。加载旧版配置时多出一行日志，就可能让 `JSON.parse` 失败。AI 建议在 CLI 进程中替换 `globalThis.console`，把日志发送到 stderr。这让我想起以前用过的一条 ESLint 规则。仅仅为了处理一条迁移消息，就要改变每个 `console.log` 的去向，这合理吗？阅读其他模块的人完全无从得知 CLI 已经重定向了日志。[Unicorn 的 no-global-object-property-assignment 规则](https://github.com/sindresorhus/eslint-plugin-unicorn/blob/v75.0.0/docs/rules/no-global-object-property-assignment.md)\n\n迁移函数本来就会返回 `didMigration`，所以我们用它让桌面应用记录迁移成功的日志，并让 CLI 打印菜单列表。单看 JSON，两种做法可以得到同样的结果。功能看起来正常，审查时就容易忽略这项改动对整个进程的影响。审查 AI 建议时，我想多问一个问题：这几行改动还会影响哪些代码的行为？[Kando PR #1637](https://github.com/kando-menu/kando/pull/1637)\n\n## 发弹幕选择朗读声音\n\n现在你可以在弹幕语音页试听全部 31 种声音，复制播放按钮旁边的命令，发到直播间就能切换声音。我给三个 Siri 2 声音起了不同的名字，方便你在消息里区分它们。发送 `/voice Siri 2 普通话` 选择普通话，发送 `/voice Siri 2 粤语` 选择粤语，你就会听到新声音播报你的选择。[弹幕语音试听](https://litomore.live/voices/) · [弹幕语音页的改动](https://github.com/litomore-live/voices/commit/064ac035e723881e177e3dfcf0369784d22530fc)\n\n观众默认每天可以更换三次。作为主播，我可以发送 `/voice @小明 彬彬`，帮小明切换声音，不占用他当天的切换次数。我把观众通过弹幕选好的声音和当天已用的切换次数迁移到了 SQLite。现在每次更换都会同时保存声音和次数，所以我在 JSON 中编辑发音或单个用户的限制时，观众也可以正常切换。[弹幕命令与存储](https://github.com/litomore-live/blivechat-say/blob/21359583c40474abf5c02b81b3e8e0ac71d9c320/README.md#change-your-voice-in-chat)\n\n### 锁定观众的声音\n\n想锁定某个声音时，我会在 `config.json` 中设置 `users[\"小明\"].voice`。保存文件后，选定的声音就会记入 SQLite。锁定期间，小明自己的 `/voice` 命令和我的主播命令都不会改动声音和每日次数。只删除 `voice` 字段即可解锁。小明的弹幕仍会用这个声音朗读，直到下一次切换。[声音锁定文档](https://github.com/litomore-live/blivechat-say/blob/bb0698d48d4e4a2e7f8b8956f8c927540ae794fc/README.md#lock-or-unlock-a-viewers-voice)\n\n我为之前手动设置过声音的九位观众运行了 `npm start -- --migrate-initial-voices`。这九位的声音都保留了下来，并且可以在弹幕中更换。他们的发音设置仍留在 JSON 中。[迁移实现](https://github.com/litomore-live/blivechat-say/commit/bb0698d48d4e4a2e7f8b8956f8c927540ae794fc)\n\n### 用 Vite 重建弹幕语音页\n\n我发现即使修改了样式，语音页请求的仍是同一个 `styles.css`。于是我把网站迁移到了 Vite 8.4.1、React 和 TypeScript。现在生产构建会给 CSS 和 JavaScript 文件名加上内容哈希，因此一旦有改动就会产生新的 URL，浏览器在下次加载页面时即可获取。[弹幕语音页迁移到 Vite 的改动](https://github.com/litomore-live/voices/commit/f8d86bf7e7c232b27acb6dab1b9f609ec8750608)\n\n我把全部 31 张声音卡片都保留在初始 HTML 中，这样在 React 加载期间你也可以浏览列表。我在与 GitHub Pages 相同的 `/voices/` 路径下测试了生产构建，并检查了组合筛选、切换音频样本和复制弹幕命令都能正常使用。现在想在本地试用弹幕语音页，请在网站仓库中运行 `npm ci` 和 `npm run dev`。[本地开发指南](https://github.com/litomore-live/website/blob/4e5af222fc62d92d5eb87c497538e5084d63e3e8/CONTRIBUTING.md#develop-locally)\n\n## 在同一个主页看直播笔记、试听弹幕语音\n\n我买下了 `litomore.live`，并搭建了一个英文主页，你可以在这里找到直播中提到的链接，也可以在为弹幕选择声音之前先听一听。我把弹幕语音页移到了新站，并从 `voices` 中删除了旧的 React 网站、Vite 构建和 GitHub Pages 工作流。我仍在那个仓库维护命令行工具、语音合成功能、声音列表和 MP3 文件。清理之后，全部 10 个测试都通过了，我还确认网站导入的是同样的 31 种公开声音，样本逐字节完全一致。[直播笔记](https://litomore.live/notes/) · [弹幕语音试听](https://litomore.live/voices/) · [voices 仓库清理](https://github.com/litomore-live/voices/commit/d0530fc3dda0f7e1e236264aabf395f089cb4898)\n\n网站的第一版会从日期下方的一行 `<!-- website-title: ... -->` 注释中读取当天直播笔记的标题。这样我改笔记时也能顺手改标题，而且 GitHub 不会在渲染后的 Markdown 中显示该注释。笔记、声音数据或样本的变化会通过 GitHub App 触发网站更新。工作流会同步这两个来源、构建网站，并在内容变化时提交快照。[内容同步脚本](https://github.com/litomore-live/website/blob/4e5af222fc62d92d5eb87c497538e5084d63e3e8/scripts/sync-content.mjs) · [更新工作流](https://github.com/litomore-live/website/blob/4e5af222fc62d92d5eb87c497538e5084d63e3e8/.github/workflows/update.yml)\n\n## 分享网站链接时会看到什么\n\n分享预览的第一版使用笔记的标题、日期和开头段落。我在禁用 JavaScript 的情况下检查了生成的 HTML，确保链接预览服务可以直接读取。我为首页、笔记页和弹幕语音页各做了一张 1200 × 630 的像素风分享图，另外为 GitHub 仓库制作了一张深色的 1280 × 640 预览图。我把可编辑的模板和设计提示词与图片放在一起，以便日后重新生成这些卡片。[页面元数据](https://github.com/litomore-live/website/blob/4e5af222fc62d92d5eb87c497538e5084d63e3e8/src/metadata.tsx) · [分享卡片](https://github.com/litomore-live/website/tree/4e5af222fc62d92d5eb87c497538e5084d63e3e8/public/social)\n\n## 在 litomore.live 上选择语言\n\n我把一键切换语言改成了下拉菜单。点开语言菜单就能看到「English」和「简体中文」，当前语言旁有个勾。如果有人给你发了某个声音的链接，你切换语言后仍会停留在该声音上。我测试了菜单的键盘操作，也看了它在手机和桌面宽度下的表现，并检查了三篇笔记和 31 种声音的初始双语快照。复制出来的 `/voice` 命令在两种语言下用法相同。[网站改动](https://github.com/litomore-live/website/commit/019f080d83e4dbee6d8fbea6642f158c38fb89a8)\n\n## 只翻译有变化的内容\n\n我设置了一个 GitHub Agentic Workflow，让它完整阅读每篇新增或编辑过的笔记，用两种语言写出标题和简短摘要，并把正文翻译成简体中文。笔记列表和链接预览都会显示这些摘要。既然工作流会根据正文生成标题，我就从现有笔记中删除了 `website-title` 注释，并从写作说明中去掉了这一步。导入器仍会跳过旧版副本中的这类注释。对于声音，智能体会提供中文标签和问候语的英文翻译。我把工作流配置为使用我个人的 Copilot Pro 账号，并把写作说明放在网站的 `AGENTS.md` 中，这样我本地的智能体也能遵循。[本地化工作流](https://github.com/litomore-live/website/blob/019f080d83e4dbee6d8fbea6642f158c38fb89a8/.github/workflows/localize.md) · [共享写作说明](https://github.com/litomore-live/website/blob/019f080d83e4dbee6d8fbea6642f158c38fb89a8/AGENTS.md)\n\n我测试了手动润色翻译后再次同步会发生什么。每个条目都会保存其源文本的哈希，所以只要源文本不变，我的修改就会保留。改动一篇文章只会让这一篇进入队列。单独替换一个 MP3 则完全不会调用 Copilot。我还测试了一个 Markdown 链接被改动的译文，确认验证会在发布前拒绝它。与网站最新提交同步之后，我推送了双语网站，并说明了如何通过 GitHub 用 Cloudflare Pages 部署。[增量更新与验证](https://github.com/litomore-live/website/blob/019f080d83e4dbee6d8fbea6642f158c38fb89a8/scripts/localize-content.mjs) · [Cloudflare Pages 设置](https://github.com/litomore-live/website/blob/0ee26a5319d84530e8318265ab9afb59f2fa071e/MAINTENANCE.md#deploy-with-cloudflare-pages)\n",
+      "blockHashes": [
+        "7485d8c617ffe2203844e92ea65e0f69dc121ec1b760b8eabf6d55e135d6d33a",
+        "1f078dee9b8ca99472cd22783b9db65619871770376e1e1d8a72484ec98245ed",
+        "6e26e630a66b45a7dccb9bb28deb583960badc98ec0f8f4fe607fa25fc25a9fe",
+        "a7045e5fb92f1743828dd33f385124f8dd797f265e4148e3608fba8975915e92",
+        "d24e64cb90ceb291640bbd90ee74d910fc6f5604a68c8b495fff58d95326361b",
+        "045c41a5b016c9377a8e29ed6ce9407ad70467956a38b22843db805860b1442d",
+        "01bc20eb3d9f621684c0ed7abd45791dcba8038aa8e5b6c8f4711817e881648a",
+        "14d87b9cb0f88a66b5608da0cfb12532ea33a4dcd6b5b3bd540355cbe4161ebb",
+        "1d03347f5233a4e8518c71666dbfb0a808ab418a307c18fa1f41df91fa6363ff",
+        "bcee57c7788c66de1daddaed59876f38ee4aab520fc8384d49d834044fc6f4f2",
+        "d6ac126ae9ce92e1dd63e0c0609af2938ac1ced817529c1c65fd5ee1e1049300",
+        "6192fa2e4fc752b9e7ec1c9175f57d9487974bf867c1c1124715b1faaebc7960",
+        "4265cbb8ccf52570a1623fa5ea5e2a77c0c4afe142f08d8bf9b53080d647cd4b",
+        "006de042b780a123fa3462b97a16f3f0baba2d988accecc471c4c4aa4b1928f4",
+        "cfc6c58a60e00adcff6e2834d43332e2dc7ae39ede22b4aa228fe83717d4dcfb",
+        "b0dd94a61baa663c3dd018b8e8fd6b3028743abf66586aca546f44782e20881c",
+        "bb6a56ad8cbafd27d6fd5c5c39fa950f6031cebb74c7f67bfe4d3a8ce516f8da",
+        "21660a44e40531c69a99d475efdb168b821dc7f67a5a63dd2f559226d699247c",
+        "808f3378148cc046c2d718f703460566590b5495e11ea087a8608ced5e5865aa",
+        "55a9f88e4702172730be0f4d70eacf2a2ab175ed20e52673f98bceba705a0816",
+        "e6b22e50cf9cb6c01b7eedc5705302b3e340331d6f7bcf1e1f0dc5349382785a",
+        "6f392bfd93eddbfd80c37acc74dcc0e12479e983616c88d54a8467bf2096f785",
+        "479ca379fbb8dc8e9873f7f76f3b7494140f643d457ff75dfaec4f1740e70c64"
+      ]
     },
     "2026-12-04": {
       "sourceHash": "215dac8989b39b62619ab52aed03a22383cbba70ac1eecf3b5c53ec1be42b0a3",
@@ -190,7 +970,32 @@
       "titleZh": "追查 Shields 的提交署名，权衡如何展示 Danger 警告",
       "summaryEn": "A merge queue explained an unexpected bot byline on a Simple Icons update. A Shields PR sets a consistent author, while a separate Danger review weighs how to keep fork PR warnings visible with limited permissions.",
       "summaryZh": "我查明了 Shields 更新 Simple Icons 的提交为什么会把合并队列机器人列为作者，并提交 PR，让定时更新和手动更新使用相同的署名。我还在权衡怎样让审查者在来自 fork 的 PR 上看到 Danger 警告，同时限制工作流的写权限。",
-      "bodyZh": "今天我在 Shields 里追查了一次提交署名异常的原因，并开了一个 PR，让自动更新 Simple Icons 时使用一致的署名。我也在权衡要不要从 DangerJS 工作流中移除 `pull_request_target`。\n\n## 为什么合并队列成了提交作者\n\n我发现，`github-actions[bot]` 开了一个 PR，把 `simple-icons` 更新到 16.39.0，但提交作者却写着 `github-merge-queue[bot]`。运行日志解释了原因。GitHub Actions 按每周计划触发工作流，而 `create-pull-request` 会把这次运行的 `github.actor` 用作作者，恰好就是合并队列的机器人。[Shields PR #12354](https://github.com/badges/shields/pull/12354) · [定时运行记录](https://github.com/badges/shields/actions/runs/47331352357) · [create-pull-request 的默认署名设置](https://github.com/peter-evans/create-pull-request/blob/v8/action.yml#L22-L31)\n\n我开了 PR #12355，把 action 的 `author` 参数设为 `github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>`。这样无论定时还是手动运行，作者都与原有的提交者一致。加号前的数字是这个机器人固定的 GitHub 账号 ID。使用这种地址，即使用户名改变，GitHub 也能把提交关联到同一个账号。[Shields PR #12355](https://github.com/badges/shields/pull/12355) · [GitHub 的 noreply 邮箱格式](https://docs.github.com/en/account-and-profile/reference/email-addresses-reference#your-noreply-email-address)\n\n## 让审查者在 PR 里看到警告\n\n我还在权衡要不要让 Danger 停用 `pull_request_target`。如果允许这个工作流使用该事件，Danger 就能直接在来自 fork 的 PR 下留言提醒审查者。我们的任务检出默认分支，但安装依赖并运行 Danger 时，所用令牌可以写入仓库的 PR 和检查结果。如果改成只读的 `pull_request` 任务，可以运行 `npm run danger -- ci --text-only --failOnErrors`，把结果保存在日志中。不过 GitHub 没有“通过但有警告”这种状态。审查者看到绿色的 Danger 检查，很容易漏掉警告。[Shields 工作流](https://github.com/badges/shields/blob/c806290ae34e6e8f585d88b371f2087e4f5d3978/.github/workflows/danger.yml) · [Danger CLI 选项](https://github.com/danger/danger-js/blob/14.1.0/source/commands/utils/sharedDangerfileArgs.ts#L37-L57) · [社区讨论](https://github.com/orgs/community/discussions/9875)\n\n我数了一下，有 11 条警告规则和两条失败规则。如果把所有警告都算成失败，完全有效的改动也会被判错。例如，仅仅编辑一个 npm 脚本就可能触发锁文件警告，即便依赖并没有变化。我在考虑让 Danger 保持只读，再由单独的 `workflow_run` 任务核实 PR 和提交，然后把结果作为评论发布。这样只有发表评论的任务需要写权限，代价是要多维护一个工作流。[Shields 的 Danger 检查规则](https://github.com/badges/shields/blob/c806290ae34e6e8f585d88b371f2087e4f5d3978/dangerfile.js) · [GitHub 的 workflow_run 文档](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run)\n"
+      "keywordsEn": [
+        "Shields.io",
+        "Danger",
+        "GitHub Actions",
+        "merge queue"
+      ],
+      "keywordsZh": [
+        "Shields.io",
+        "Danger",
+        "GitHub Actions",
+        "合并队列"
+      ],
+      "projects": [
+        "shields"
+      ],
+      "slug": "shields-commit-attribution-danger",
+      "bodyZh": "今天我在 Shields 里追查了一次提交署名异常的原因，并开了一个 PR，让自动更新 Simple Icons 时使用一致的署名。我也在权衡要不要从 DangerJS 工作流中移除 `pull_request_target`。\n\n## 为什么合并队列成了提交作者\n\n我发现，`github-actions[bot]` 开了一个 PR，把 `simple-icons` 更新到 16.39.0，但提交作者却写着 `github-merge-queue[bot]`。运行日志解释了原因。GitHub Actions 按每周计划触发工作流，而 `create-pull-request` 会把这次运行的 `github.actor` 用作作者，恰好就是合并队列的机器人。[Shields PR #12354](https://github.com/badges/shields/pull/12354) · [定时运行记录](https://github.com/badges/shields/actions/runs/47331352357) · [create-pull-request 的默认署名设置](https://github.com/peter-evans/create-pull-request/blob/v8/action.yml#L22-L31)\n\n我开了 PR #12355，把 action 的 `author` 参数设为 `github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>`。这样无论定时还是手动运行，作者都与原有的提交者一致。加号前的数字是这个机器人固定的 GitHub 账号 ID。使用这种地址，即使用户名改变，GitHub 也能把提交关联到同一个账号。[Shields PR #12355](https://github.com/badges/shields/pull/12355) · [GitHub 的 noreply 邮箱格式](https://docs.github.com/en/account-and-profile/reference/email-addresses-reference#your-noreply-email-address)\n\n## 让审查者在 PR 里看到警告\n\n我还在权衡要不要让 Danger 停用 `pull_request_target`。如果允许这个工作流使用该事件，Danger 就能直接在来自 fork 的 PR 下留言提醒审查者。我们的任务检出默认分支，但安装依赖并运行 Danger 时，所用令牌可以写入仓库的 PR 和检查结果。如果改成只读的 `pull_request` 任务，可以运行 `npm run danger -- ci --text-only --failOnErrors`，把结果保存在日志中。不过 GitHub 没有“通过但有警告”这种状态。审查者看到绿色的 Danger 检查，很容易漏掉警告。[Shields 工作流](https://github.com/badges/shields/blob/c806290ae34e6e8f585d88b371f2087e4f5d3978/.github/workflows/danger.yml) · [Danger CLI 选项](https://github.com/danger/danger-js/blob/14.1.0/source/commands/utils/sharedDangerfileArgs.ts#L37-L57) · [社区讨论](https://github.com/orgs/community/discussions/9875)\n\n我数了一下，有 11 条警告规则和两条失败规则。如果把所有警告都算成失败，完全有效的改动也会被判错。例如，仅仅编辑一个 npm 脚本就可能触发锁文件警告，即便依赖并没有变化。我在考虑让 Danger 保持只读，再由单独的 `workflow_run` 任务核实 PR 和提交，然后把结果作为评论发布。这样只有发表评论的任务需要写权限，代价是要多维护一个工作流。[Shields 的 Danger 检查规则](https://github.com/badges/shields/blob/c806290ae34e6e8f585d88b371f2087e4f5d3978/dangerfile.js) · [GitHub 的 workflow_run 文档](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run)\n",
+      "blockHashes": [
+        "44675b941fa6ede15059a36e77ed0e45880df25518ccf2f3316d756d9fca3126",
+        "584071f9ea8a16d00d207177a21274431928a54ebcd84cbbff69029cafbc0a6d",
+        "f9db22fa987b923d6e87a2b165eacfe63fca22ed5e725584eadff3b2cf6a5dd0",
+        "9d51533fe8af46fea66b689f3d3229778c1d0ffd80ddcb2973672267edcab57f",
+        "483221c2c70a624818f048589a50b92381c1dc765e28f609390b9e466fc29d10",
+        "9ea3ee6c2c78cff881107dd50359b8f860f4f169b9aa3fa9c3a43776547ab055",
+        "f6f26c6b4c7fef305589dcfea39f0e4112d2aceff6ee7ebf9fc2247183abd59f"
+      ]
     },
     "2026-12-03": {
       "sourceHash": "f877ca53285c109bb8c49be873d726e7c8fc4884b676e8f23e4e375a94db9d0e",
@@ -198,164 +1003,322 @@
       "titleZh": "公开直播美术素材，改进弹幕朗读，提议停用 PR 自动打标签功能",
       "summaryEn": "The stream hub gained dated notes and reusable artwork, and the voice picker grew to 31 samples alongside speech and reconnection improvements. Two failed Simple Icons workflows prompted a proposal to retire automatic PR labels.",
       "summaryZh": "我按日期整理了直播笔记，公开了可复用的美术素材，把试听声音增加到 31 个，也改进了弹幕朗读与断线重连。Simple Icons 两个工作流失败后，我提议停用 PR 自动打标签功能。",
-      "bodyZh": "今天我把直播资源集中到了一处，分享了封面的制作方法，改进了弹幕里名字和消息的朗读效果，还调查了 Simple Icons 两个工作流失败的原因。\n\n## GitHub 上的 LitoMore Live\n\n我重新整理了 LitoMore Live 的 GitHub 组织主页。现在可以从那里找到直播笔记、试听弹幕语音，也能看到我陆续分享的直播美术素材。我也开始按直播日期归档笔记。如果记得哪场直播提到了某个工具，就能直接翻到当天的笔记找链接。[LitoMore Live 组织主页](https://github.com/litomore-live) · [直播笔记仓库](https://github.com/litomore-live/notes)\n\n## 直播美术素材\n\n我公开了 GitHub 组织的头像和主页封面，以及制作它们时用的提示词。这些美术素材以 CC0 发布，欢迎复用。[美术素材库和创作提示词](https://github.com/litomore-live/assets#readme)\n\n我还分享了怎样从一张图做出两种尺寸的直播封面。先做一张 2048 × 1536 的母图，把标题和角色的脸放在居中的 1920 × 1080 区域里，这样裁切后两者都能保留下来。[直播封面指南和可复用的提示词](https://github.com/litomore-live/assets/blob/main/covers/live/README.md)\n\n## B 站弹幕语音\n\n我在弹幕语音页新增了 13 种 Microsoft Edge TTS 声音，现在一共有 31 种声音可供试听。听到喜欢的声音，就把它的 ID 发给我，我可以用它来朗读你的弹幕。如果你自己开直播，给 `blivechat-say` 安装可选的 Edge TTS 依赖后，就能用复制的 ID（例如 `edge:zh-CN-XiaoxiaoNeural`）设置 `default.voice` 或某位观众的声音。[弹幕语音试听](https://voices.litomore.me) · [插件设置](https://github.com/litomore-live/blivechat-say#install-and-try-a-voice)\n\n如果直播电脑在睡眠期间断开弹幕连接，`blivechat-say` 现在会清空待朗读队列，并自动重连。恢复直播时，大家听到的就是新消息。[断线重连改动](https://github.com/litomore-live/blivechat-say/commit/bd64ab95775599d91be5f1e6088bbc98a5106689)\n\n### 更流畅的声音切换和自定义读音\n\n当 `blivechat-say` 用一个声音念观众的名字、再用另一个声音读消息时，我现在会把两部分一起交给 `voices`。在 macOS 上，支持的系统声音可以共用一个语音合成器，从而缩短名字和消息之间的停顿。[弹幕播报改动](https://github.com/litomore-live/blivechat-say/commit/cfc58ff97cb07d1f247782d2d7fb0c99236447e7) · [macOS 语音改动](https://github.com/litomore-live/voices/commit/0c62eccceddf8f279b8f4725cbd76d661ae252d9)\n\n我还给弹幕和醒目留言加了自定义读音。你可以把 `\"B站\": \"哔哩哔哩\"` 加到自己直播间的 `default.replacements` 中，朗读时就会把这个简称念成全称，也可以添加 `\"[doge]\": \"\"` 来跳过这个表情。在 `users` 下填入观众的准确昵称，再用 `replacements` 为这位观众的弹幕单独指定词语读法。也可以用 `spokenName` 指定每次播报时该怎么称呼他们。保存配置后，新读音就会用于后续消息。[自定义读音和示例](https://github.com/litomore-live/blivechat-say#custom-readings)\n\n## 我为什么提议停用 Simple Icons 的 PR 自动打标签功能\n\n我们的两个 PR 标签工作流都在任务开始前就失败了。两次运行的报错都指向 12 月 2 日生效的一项 GitHub Actions 改动。现在，受影响的公开仓库会默认阻止 `pull_request_target`。我们可以对这两个工作流放行，但这个事件带有目标仓库的权限，而任务又会使用 GitHub App 令牌编辑标签。只为这点方便，我更愿意保留 GitHub 的默认保护。[GitHub 公告](https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/) · [失败的标签工作流](https://github.com/simple-icons/simple-icons/actions/runs/47054276310)\n\n我们很少用项目看板，把 PR 按优先级放进不同列的代码也早就停用了。如果以后再用看板，手动设优先级就够了。我提交了一个 PR，提议移除新建 PR 时自动打标签、关闭或合并时清理标签的逻辑。普通 issue 关闭时仍会清理其标签。[Simple Icons PR #15208](https://github.com/simple-icons/simple-icons/pull/15208)\n"
+      "keywordsEn": [
+        "Bilibili",
+        "Simple Icons",
+        "Edge TTS",
+        "chat TTS"
+      ],
+      "keywordsZh": [
+        "Bilibili",
+        "Simple Icons",
+        "Edge TTS",
+        "弹幕朗读"
+      ],
+      "projects": [
+        "blivechat-say",
+        "simple-icons"
+      ],
+      "slug": "stream-assets-chat-voices",
+      "bodyZh": "今天我把直播资源集中到了一处，分享了封面的制作方法，改进了弹幕里名字和消息的朗读效果，还调查了 Simple Icons 两个工作流失败的原因。\n\n## GitHub 上的 LitoMore Live\n\n我重新整理了 LitoMore Live 的 GitHub 组织主页。现在可以从那里找到直播笔记、试听弹幕语音，也能看到我陆续分享的直播美术素材。我也开始按直播日期归档笔记。如果记得哪场直播提到了某个工具，就能直接翻到当天的笔记找链接。[LitoMore Live 组织主页](https://github.com/litomore-live) · [直播笔记仓库](https://github.com/litomore-live/notes)\n\n## 直播美术素材\n\n我公开了 GitHub 组织的头像和主页封面，以及制作它们时用的提示词。这些美术素材以 CC0 发布，欢迎复用。[美术素材库和创作提示词](https://github.com/litomore-live/assets#readme)\n\n我还分享了怎样从一张图做出两种尺寸的直播封面。先做一张 2048 × 1536 的母图，把标题和角色的脸放在居中的 1920 × 1080 区域里，这样裁切后两者都能保留下来。[直播封面指南和可复用的提示词](https://github.com/litomore-live/assets/blob/main/covers/live/README.md)\n\n## B 站弹幕语音\n\n我在弹幕语音页新增了 13 种 Microsoft Edge TTS 声音，现在一共有 31 种声音可供试听。听到喜欢的声音，就把它的 ID 发给我，我可以用它来朗读你的弹幕。如果你自己开直播，给 `blivechat-say` 安装可选的 Edge TTS 依赖后，就能用复制的 ID（例如 `edge:zh-CN-XiaoxiaoNeural`）设置 `default.voice` 或某位观众的声音。[弹幕语音试听](https://voices.litomore.me) · [插件设置](https://github.com/litomore-live/blivechat-say#install-and-try-a-voice)\n\n如果直播电脑在睡眠期间断开弹幕连接，`blivechat-say` 现在会清空待朗读队列，并自动重连。恢复直播时，大家听到的就是新消息。[断线重连改动](https://github.com/litomore-live/blivechat-say/commit/bd64ab95775599d91be5f1e6088bbc98a5106689)\n\n### 更流畅的声音切换和自定义读音\n\n当 `blivechat-say` 用一个声音念观众的名字、再用另一个声音读消息时，我现在会把两部分一起交给 `voices`。在 macOS 上，支持的系统声音可以共用一个语音合成器，从而缩短名字和消息之间的停顿。[弹幕播报改动](https://github.com/litomore-live/blivechat-say/commit/cfc58ff97cb07d1f247782d2d7fb0c99236447e7) · [macOS 语音改动](https://github.com/litomore-live/voices/commit/0c62eccceddf8f279b8f4725cbd76d661ae252d9)\n\n我还给弹幕和醒目留言加了自定义读音。你可以把 `\"B站\": \"哔哩哔哩\"` 加到自己直播间的 `default.replacements` 中，朗读时就会把这个简称念成全称，也可以添加 `\"[doge]\": \"\"` 来跳过这个表情。在 `users` 下填入观众的准确昵称，再用 `replacements` 为这位观众的弹幕单独指定词语读法。也可以用 `spokenName` 指定每次播报时该怎么称呼他们。保存配置后，新读音就会用于后续消息。[自定义读音和示例](https://github.com/litomore-live/blivechat-say#custom-readings)\n\n## 我为什么提议停用 Simple Icons 的 PR 自动打标签功能\n\n我们的两个 PR 标签工作流都在任务开始前就失败了。两次运行的报错都指向 12 月 2 日生效的一项 GitHub Actions 改动。现在，受影响的公开仓库会默认阻止 `pull_request_target`。我们可以对这两个工作流放行，但这个事件带有目标仓库的权限，而任务又会使用 GitHub App 令牌编辑标签。只为这点方便，我更愿意保留 GitHub 的默认保护。[GitHub 公告](https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/) · [失败的标签工作流](https://github.com/simple-icons/simple-icons/actions/runs/47054276310)\n\n我们很少用项目看板，把 PR 按优先级放进不同列的代码也早就停用了。如果以后再用看板，手动设优先级就够了。我提交了一个 PR，提议移除新建 PR 时自动打标签、关闭或合并时清理标签的逻辑。普通 issue 关闭时仍会清理其标签。[Simple Icons PR #15208](https://github.com/simple-icons/simple-icons/pull/15208)\n",
+      "blockHashes": [
+        "b2802a084c90d46dd1e62a8496fa43c2c57459fae317e7ff67928aaf67ccb1f2",
+        "5006e4e89b3a54b2076af6fe8f3092769e2d1b56315b875715542081ab255e8e",
+        "915f09bb74c22f2b6ef07f7a9ae62cf3232b26346ab97e2a88bc9ab5e954ca3a",
+        "adb0b94e89afcc67bc2ebf61030e1f9e9986a186a8b2b7e01f1b9f66b11d2bfb",
+        "24709032d4c67ebb130bd2ff31ae1190a7f1f932b95fb9dd59de9841cbabfde9",
+        "5346c51bbfa47cfef2cf5b83223d21ee7bba6b90bf1e50537e162871797c9661",
+        "6f12a16b424900e2b254009ec9a03fd17cde30704d12d5bde36a2ea27e474da8",
+        "57fac8d74dcca641ad40a0cc6a5f1a23102ea0d4e887938b524654ea3b778cff",
+        "593f902eec58f743eeed9d04e681abe9b6beca1f1e86a6ae6fd6ce32ea7ce69d",
+        "1cef819928a58c9e12baf63f5382cd12d5b4a4c5068260d413daa510a14cbfae",
+        "6ef50168dbea86ef6473ce432265e1421c7e18d70503d2247ef0201f0407aabf",
+        "99bbd3d5937bcc14e3fde078d9328aaab93695f437ef13640c0f258e50aef3ae",
+        "396bf44428fc0763819301c55f261279981726294fe0b2910f51cc680f0c96be",
+        "23d69fdd40d6b59f4dbda5ff7ba77f485f8975a0307fc24de30fbf5f763522e4",
+        "f7508bd1fd3180be28c342af06951d0bd197252c28279a7b2a10a665e3a8afbc"
+      ]
     }
   },
   "voices": {
     "binbin-enhanced": {
       "sourceHash": "88af444a5c853c52690c41141e4fc7aaed8e7b8b6451bce70c585c6900ae21a3",
       "labelZh": "彬彬",
-      "greetingEn": "Hello! My name is Binbin."
+      "greetingEn": "Hello! My name is Binbin.",
+      "hashes": {
+        "labelZh": "34a19efa70e72e88c5ed75c1f0cc7b265df7f2ce9a979b3fdd94c0259303c195",
+        "greetingEn": "d0b39fe0b7dad6a32a54bc72ea6247ae800bc487b6958624cc9a08e149722294"
+      }
     },
     "dongmei-enhanced": {
       "sourceHash": "7c83b90e5b5a95825de05aae886dfc95c068f135533e502ef2946964a0417104",
       "labelZh": "冬梅",
-      "greetingEn": "Hello! My name is Dongmei."
+      "greetingEn": "Hello! My name is Dongmei.",
+      "hashes": {
+        "labelZh": "176529284c112ceb524e2e7378667ce1142d7081b6fa4c353278d6e58d680f43",
+        "greetingEn": "b9f8db094e828a805e57e2d3d3ce2a40242cd35bfb2c029725fb324d3fbcea83"
+      }
     },
     "panpan-premium": {
       "sourceHash": "86e61bd24e7e6ef6f06551a6665516a3213d1a4c321ef446942f86d9c5e606c6",
       "labelZh": "盼盼",
-      "greetingEn": "Hello! My name is Panpan."
+      "greetingEn": "Hello! My name is Panpan.",
+      "hashes": {
+        "labelZh": "c0bff9019ccfaa6917dfd10097628bb4bac5e92823af9edd6226ada8328e68f0",
+        "greetingEn": "81e10516bb253fc4bd6a3a88a43d5e1151cbf1422aa741b52e18f3d40e7c7937"
+      }
     },
     "haohao-enhanced": {
       "sourceHash": "7716ba7c707016ccbecc0fa1fe8e52e632c3bb1c46f616846a613759cf43dfd7",
       "labelZh": "浩浩",
-      "greetingEn": "Hello! My name is Haohao."
+      "greetingEn": "Hello! My name is Haohao.",
+      "hashes": {
+        "labelZh": "0726c1c8130b92fb4145e7c32ef3db60b3dfb8c7258c01c675f11eb251cd252d",
+        "greetingEn": "a0949f08a820c9797bc7b7766c0f68463dc6bb534fb544d2d93a711648025476"
+      }
     },
     "lilian-premium": {
       "sourceHash": "2ae981ab5414bd085870722dfe24774c4354ae55711470b93807916a697f999a",
       "labelZh": "黎潋",
-      "greetingEn": "Hello! My name is Lilian."
+      "greetingEn": "Hello! My name is Lilian.",
+      "hashes": {
+        "labelZh": "8e61cfd70e8d924e5be7dab4ebb9ec9159bfbacb0334e57f63a9e54fda2b9d2d",
+        "greetingEn": "df9b296c929a2d519b717c537fdcca4649ff3a20028604cf95ff96b91dbb0c04"
+      }
     },
     "meijia-chinese-taiwan": {
       "sourceHash": "a115d53055956771b4f477285f821e49816cbb180d0fd573677546c37a864a31",
       "labelZh": "美佳",
-      "greetingEn": "Hello! My name is Meijia."
+      "greetingEn": "Hello! My name is Meijia.",
+      "hashes": {
+        "labelZh": "eeafd14b9426b7f151d7af360e0effcbd65074fe40e573b2cb47f7c87699bf4e",
+        "greetingEn": "1cc1b79211412707c7698546f9f21df97c051c7505752cef547f76ee4ce4770d"
+      }
     },
     "sinji": {
       "sourceHash": "e934c8e1eaf4836c17acabd4664f87e85c1611a61377c88e5067d3192461ff5b",
       "labelZh": "善怡",
-      "greetingEn": "Hello! My name is Sinji."
+      "greetingEn": "Hello! My name is Sinji.",
+      "hashes": {
+        "labelZh": "39aa7776340c06b89e0f68bcb69851d9cd85be6020bfa9e5ec99654e7527f6d9",
+        "greetingEn": "367570d9bdd186d5466160332a577b027181b6aa343d746f727d720634078cf0"
+      }
     },
     "tingting-chinese-china-mainland": {
       "sourceHash": "97c2595119f9cca46919670eab01a46601f8626926eb038f5bc90254dd41aedd",
       "labelZh": "婷婷",
-      "greetingEn": "Hello! My name is Tingting."
+      "greetingEn": "Hello! My name is Tingting.",
+      "hashes": {
+        "labelZh": "b6648ff502107d21d70ced6cb9e2d781fb19dbb9a3fc2438b3d524cf3f3c3c66",
+        "greetingEn": "648710f0b701d670c14a09f375c8cf87e9c27106a0a328e3e01cd8afaf943d49"
+      }
     },
     "wing-premium": {
       "sourceHash": "ae956bf31bca6a2be281f74955269f4427aaa85c3efe2e75a8b0ac8631bd9855",
       "labelZh": "Wing",
-      "greetingEn": "Hello! My name is Wing."
+      "greetingEn": "Hello! My name is Wing.",
+      "hashes": {
+        "labelZh": "f03c2d9a21b6698f521f1ad6e4cbd9c2de7f92470c7db4f0ce4019278ee35216",
+        "greetingEn": "27132ec2e8d7c6832322f4bc513a3581b494b485595cbb6049e8b9ab4285f4a8"
+      }
     },
     "yu-shu-enhanced": {
       "sourceHash": "970e0bd444f6e488092ee3d520415cb110fb1acadd2566616a239512cb9f7062",
       "labelZh": "Yu-Shu 增强版",
-      "greetingEn": "Hello! My name is Yu-Shu."
+      "greetingEn": "Hello! My name is Yu-Shu.",
+      "hashes": {
+        "labelZh": "91a4c206ffd09e1f1a7b9c4e0f97bbd3a9a563c8dcf621ad56422936995e9e0e",
+        "greetingEn": "079875383be4bc543181d8a8fc00f559ea02854f328965e573d089f14bc8581c"
+      }
     },
     "yue-premium": {
       "sourceHash": "4be16ee8cd02af98430e197c293f2a8f68c7ee82da07342efa63f7ab06de4614",
       "labelZh": "月",
-      "greetingEn": "Hello! My name is Yue."
+      "greetingEn": "Hello! My name is Yue.",
+      "hashes": {
+        "labelZh": "df9a8ff87dcc6cb0fb29c17cdb2123ad47f1106072517ab5475f8d9ac6df4e69",
+        "greetingEn": "277d4c66ab74fc89593dd5a0c12e3fd1a4d69350a3ab05185a1362c28b21a508"
+      }
     },
     "yun-premium": {
       "sourceHash": "6463b56f205896c28139515cb68b52a1940b41f427c6810f76ddff36a5561878",
       "labelZh": "Yun",
-      "greetingEn": "Hello! My name is Yun."
+      "greetingEn": "Hello! My name is Yun.",
+      "hashes": {
+        "labelZh": "b93762adf1bdc47cfb23c9daa5ed09e67d7a4aecc7b4b4cc7acc869f565d3d93",
+        "greetingEn": "0955aad6c10702e483d3115112e458c1f2012b4e9680e0298521c3f84120c3c5"
+      }
     },
     "siri-zh-cn-2": {
       "sourceHash": "4d1cc6256fb2a521e3e01a6286293de6f80e6b2837b7a63fd5f1cb6f7f011eb9",
       "labelZh": "Siri 2 普通话",
-      "greetingEn": "Hello! I’m Siri voice 2."
+      "greetingEn": "Hello! I’m Siri voice 2.",
+      "hashes": {
+        "labelZh": "bad9382752ca1de7bac1cdf4cc724cf2373895fdd179b6dc4dadf9a58b9429fe",
+        "greetingEn": "c6ccdafc56e0582075372c413b6b0e38c409a86510f698408a0b42b9c9b9932d"
+      }
     },
     "siri-zh-cn-3": {
       "sourceHash": "50a5d92295ad04a0a2919d921f7e1d2cb8e520a1b0875284ebc3e1b0cab35941",
       "labelZh": "Siri 3",
-      "greetingEn": "Hello! I’m Siri voice 3."
+      "greetingEn": "Hello! I’m Siri voice 3.",
+      "hashes": {
+        "labelZh": "94b411a5d81dfc5c8a3b4d3e2080f0d0333182451bd49f52416b03bdd221ca93",
+        "greetingEn": "bd062796ba5c57a7a82c27e3d4ce0db5d8794be4da62ce0660c0329ff05f155f"
+      }
     },
     "siri-zh-cn-4-natural": {
       "sourceHash": "e96752b70e912603fc93de82ad0ee425f9723ba0076d94820d003c72a69947f0",
       "labelZh": "Siri 4（Natural）",
-      "greetingEn": "Hello! I’m Siri voice 4."
+      "greetingEn": "Hello! I’m Siri voice 4.",
+      "hashes": {
+        "labelZh": "f7e4d685f301f81e7066bc94679ebc59145436c1b4d96e3dd5da4cdc2be54ed2",
+        "greetingEn": "57d7dad90be71495ec6528ef4036f3fec0fedf41ec6f39328933b6a5e48325da"
+      }
     },
     "siri-zh-tw-2": {
       "sourceHash": "aa5e2223dceca1366069af673968bd22f13aa6da3172f8d895c354f82e9aa44e",
       "labelZh": "Siri 2 台湾口音",
-      "greetingEn": "Hello! I’m Siri voice 2."
+      "greetingEn": "Hello! I’m Siri voice 2.",
+      "hashes": {
+        "labelZh": "4f8d7cbd05c14c46fcb360ed17e107368c18368a6b9db21d12a2bf299bbcacd7",
+        "greetingEn": "c6ccdafc56e0582075372c413b6b0e38c409a86510f698408a0b42b9c9b9932d"
+      }
     },
     "siri-yue-hk-1": {
       "sourceHash": "2a719a54bc8ef6c74ca884506feaa7475fdf65d2738e526d95d903324e9837b3",
       "labelZh": "Siri 1",
-      "greetingEn": "Hello! I’m Siri voice 1."
+      "greetingEn": "Hello! I’m Siri voice 1.",
+      "hashes": {
+        "labelZh": "58afc65ba34d0ea7435ed58a6430daac2762d4f43461ed5b71e0b796dbcb9792",
+        "greetingEn": "9e3cd23ab47f27933e6a9eb2eb477166765d250038054e92783eb82e08e3a817"
+      }
     },
     "siri-yue-hk-2": {
       "sourceHash": "6d21f8d2620584014b60ffe835fb555f39a048f3d7801337adcda1965ecf477d",
       "labelZh": "Siri 2 粤语",
-      "greetingEn": "Hello! I’m Siri voice 2."
+      "greetingEn": "Hello! I’m Siri voice 2.",
+      "hashes": {
+        "labelZh": "0405a4cb87fae267b21ed756d1ef0e308385ffbc52f3bc85e870de6260eddac3",
+        "greetingEn": "c6ccdafc56e0582075372c413b6b0e38c409a86510f698408a0b42b9c9b9932d"
+      }
     },
     "edge-xiaoxiao": {
       "sourceHash": "b8a00701b01b11acde5cc912bb8bb246ae484f4b752151429ffd69aa97352a1b",
       "labelZh": "晓晓",
-      "greetingEn": "Hello! My name is Xiaoxiao."
+      "greetingEn": "Hello! My name is Xiaoxiao.",
+      "hashes": {
+        "labelZh": "bad74a6b622158a3efca090b46f12fa9203367c1dd5293a630e5cbe686bac51d",
+        "greetingEn": "c2af02d600830a4aa781fb073cd80b044e6f2d822385ea6a1748ed840cdfe996"
+      }
     },
     "edge-xiaoyi": {
       "sourceHash": "bff53480d8451b305ad2d53e2239efd9ddd533b53258a6fd755f6e692afd5aa6",
       "labelZh": "晓伊",
-      "greetingEn": "Hello! My name is Xiaoyi."
+      "greetingEn": "Hello! My name is Xiaoyi.",
+      "hashes": {
+        "labelZh": "263b2ebd86f6d482d30acf9154fc94b5fbd101723e7a4f2123f477aadf547c0e",
+        "greetingEn": "6c52edc7e93ce634953b9f3c2d782de6f1f9678d8c8f77c3ad7fd483600809fc"
+      }
     },
     "edge-yunjian": {
       "sourceHash": "765b1d8151143fb3d3f9d247106cac758b34c5dddc3a466e0fc232c574bae39c",
       "labelZh": "云健",
-      "greetingEn": "Hello! My name is Yunjian."
+      "greetingEn": "Hello! My name is Yunjian.",
+      "hashes": {
+        "labelZh": "a09af77d656ade3f9fbfc237c553446b4d60199615910b4191f433faa87eef5d",
+        "greetingEn": "3e4977c4f26394abbd4f82770c08f893a28a3373d4a751ace18d5d9a47c16d44"
+      }
     },
     "edge-yunxi": {
       "sourceHash": "4b215b6001fc47b3d784c6263ca65ee1a5df76ff020c81815cf990e393fb835f",
       "labelZh": "云希",
-      "greetingEn": "Hello! My name is Yunxi."
+      "greetingEn": "Hello! My name is Yunxi.",
+      "hashes": {
+        "labelZh": "cd4875727c5237635f5603269a7baff6be6ce771f2bcd560d38e9dd6fc30b481",
+        "greetingEn": "637f8bce071404843c26e732ee45e4c1c0e685b8b575974a40e3e2f0215e2693"
+      }
     },
     "edge-yunxia": {
       "sourceHash": "aeabd49b0c004d347bb687fa66859eb703263335ec65ac5009c35c6283b40960",
       "labelZh": "云夏",
-      "greetingEn": "Hello! My name is Yunxia."
+      "greetingEn": "Hello! My name is Yunxia.",
+      "hashes": {
+        "labelZh": "4c36e9661af43ab9e85f3b76b52f781f5f6cc43dd2fe7003102f6e98aef198e7",
+        "greetingEn": "c59a2f59b9632468a4ea368feef36da13631f9f891a193e34400988d292b81f6"
+      }
     },
     "edge-yunyang": {
       "sourceHash": "f8dd9581b6ef4da04c780039239c430a165700f93b5ce25f9ac039a75ad64ec2",
       "labelZh": "云扬",
-      "greetingEn": "Hello! My name is Yunyang."
+      "greetingEn": "Hello! My name is Yunyang.",
+      "hashes": {
+        "labelZh": "075c646fbf66701c7c4325656e8526486a5aae22bd35159f7c415929b5968dc7",
+        "greetingEn": "7c2b84fae2c555e9b631bae31ccf0f7c967238f7526d17bec9232f5c04a8285c"
+      }
     },
     "edge-xiaobei": {
       "sourceHash": "a6e70a25fe4770de5f77915c8cf9d8ee8149f99e4150083473f304949481330e",
       "labelZh": "晓北",
-      "greetingEn": "Hello! My name is Xiaobei."
+      "greetingEn": "Hello! My name is Xiaobei.",
+      "hashes": {
+        "labelZh": "0eb2213b65cc4935f2a02027bab85a4158b5b56a1bcb4f0fcacad48380ecaae5",
+        "greetingEn": "c0186a74a4c30ee1fee199d53a4f5d25fad247bccff16a302419dda881b47fba"
+      }
     },
     "edge-xiaoni": {
       "sourceHash": "b98ea0ee75cdfc09df5b94ab435182a24ad82bb1a9d9222073314264db89bb3f",
       "labelZh": "晓妮",
-      "greetingEn": "Hello! My name is Xiaoni."
+      "greetingEn": "Hello! My name is Xiaoni.",
+      "hashes": {
+        "labelZh": "e918372bfd6ef980e023dae705138e4e0155b807b9beb2a35412db7d48780791",
+        "greetingEn": "9cce54368a54fb1394f3a9784d641cc857b0ff0a1bb4d888758f48dbb4d2ddf4"
+      }
     },
     "edge-hiugaai": {
       "sourceHash": "b6aec162659ade10c634da4a0c4846b3fc0413d98bc4f6329a07f3448e350f05",
       "labelZh": "曉佳",
-      "greetingEn": "Hello! My name is HiuGaai."
+      "greetingEn": "Hello! My name is HiuGaai.",
+      "hashes": {
+        "labelZh": "a9a8d4b8e7028e3a99ec6377394d121280703abff2b07d0e025cd0c3aae65af8",
+        "greetingEn": "9bf990e3a81925104cd49d872721caa937f564090fdcc06926049b8ed484b835"
+      }
     },
     "edge-hiumaan": {
       "sourceHash": "ac0f8cb7d2aece7e079926eb87cb108fadfd58f6eb65c8230146479250881d15",
       "labelZh": "曉曼",
-      "greetingEn": "Hello! My name is HiuMaan."
+      "greetingEn": "Hello! My name is HiuMaan.",
+      "hashes": {
+        "labelZh": "1e038741252af996fb0895b4136a91ea199e86a7b32ae084e365ac6b98f3d704",
+        "greetingEn": "c4d25350b53c6468d41090d7c253ba2ec787aad1a2390deeb3c4074a32f15c09"
+      }
     },
     "edge-wanlung": {
       "sourceHash": "c3c6065794ab559765ec9ef823141c754de36d81ada7ad835bb5fd41c6681863",
       "labelZh": "雲龍",
-      "greetingEn": "Hello! My name is WanLung."
+      "greetingEn": "Hello! My name is WanLung.",
+      "hashes": {
+        "labelZh": "487b84314e329954780fcf43e7320966225a0a3051e13ef3768d1cb4b723db63",
+        "greetingEn": "ae26b56d3a83074ac51c0bb7f365565b7189bf3f650061a63397650066b00227"
+      }
     },
     "edge-hsiaochen": {
       "sourceHash": "da13866a9c5cff4fa2745a6d08c00ab35bbf5384a503e9e19c005c3fe753b76f",
       "labelZh": "曉臻",
-      "greetingEn": "Hello! My name is HsiaoChen."
+      "greetingEn": "Hello! My name is HsiaoChen.",
+      "hashes": {
+        "labelZh": "1fe32ede8bb3cc5f7c84c10b9869c02591a0352af01f7a437c446932e8e603fd",
+        "greetingEn": "4308e2ef887fd7083e280b4e2be03563f321949cb48a72ff1e32ee088e99d60f"
+      }
     },
     "edge-hsiaoyu": {
       "sourceHash": "d636b693bd485fbaaccaf86ef87cb3328faa071b7a7cb65659d46f271a4044e9",
       "labelZh": "曉雨",
-      "greetingEn": "Hello! My name is HsiaoYu."
+      "greetingEn": "Hello! My name is HsiaoYu.",
+      "hashes": {
+        "labelZh": "6a419d65eb28661920c96a41a36c10a91692c6cf5b680ecb935f57cfec4609bd",
+        "greetingEn": "116d8851ca2e15aaf1001666f65951caf4c15f07d38119fdfab4b75b68eeb8a0"
+      }
     }
   }
 }

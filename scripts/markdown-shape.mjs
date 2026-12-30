@@ -2,7 +2,7 @@ import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 
-const parser = unified().use(remarkParse).use(remarkGfm);
+export const parser = unified().use(remarkParse).use(remarkGfm);
 const movable = new Set(['inlineCode', 'link', 'linkReference', 'strong', 'emphasis', 'delete']);
 
 function shape(node, inParagraph = false) {
@@ -36,4 +36,12 @@ function shape(node, inParagraph = false) {
 
 export function markdownShape(markdown) {
   return shape(parser.parse(markdown));
+}
+
+// Keep lists, tables, fenced code and other compound Markdown intact.
+export function markdownBlocks(body) {
+  return parser.parse(body).children.map(({ position, type }) => ({
+    type, text: body.slice(position.start.offset, position.end.offset),
+    start: position.start.offset, end: position.end.offset,
+  }));
 }

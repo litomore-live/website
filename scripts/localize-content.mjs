@@ -1,7 +1,8 @@
 // Compute the work list from the same source data locally and in GitHub Actions.
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile, rename, writeFile } from 'node:fs/promises';
-import { isDeepStrictEqual } from 'node:util';
+import { planVoice } from './voice-tasks.mjs';
+import { planNote } from './note-tasks.mjs';
 
 const [mode, path] = process.argv.slice(2);
 if (mode !== 'check' && (!['request', 'apply'].includes(mode) || !path)) {
@@ -16,11 +17,6 @@ const sources = {
   notes: (await read(new URL('notes.json', data))).map(({ date, body }) => ({ date, body })),
   voices: (await read(new URL('voices.json', data))).map(({ id, name, displayName, greeting }) => ({ id, name, displayName, greeting })),
 };
-const fields = {
-  notes: ['titleEn', 'titleZh', 'summaryEn', 'summaryZh', 'bodyZh'],
-  voices: ['labelZh', 'greetingEn'],
-};
-
 const request = { notes: [], voices: [] };
 const next = { notes: Object.create(null), voices: Object.create(null) };
 const result = mode === 'apply' ? await read(path) : null;
@@ -38,24 +34,18 @@ for (const [group, entries] of Object.entries(sources)) {
     const id = source[key];
     const sourceHash = createHash('sha256').update(JSON.stringify(source)).digest('hex');
     const saved = cache[group][id];
-    const complete = row => fields[group].every(field => typeof row?.[field] === 'string' && row[field].trim());
-    if (saved?.sourceHash === sourceHash && complete(saved)) {
-      next[group][id] = saved;
+    const row = updates.get(id);
+    const plan = group === 'notes' ? planNote : planVoice;
+    const { task, apply } = plan({ ...source, sourceHash }, saved);
+    if (mode === 'check' && (task || sourceHash !== saved?.sourceHash)) {
+      throw new Error('Run the localization update for ' + id + ' (see AGENTS.md).');
+    }
+    if (!task) {
+      next[group][id] = apply();
       continue;
     }
-    request[group].push({ ...source, sourceHash });
-    if (mode === 'check') throw new Error('Run the localization update for ' + id + ' (see AGENTS.md).');
-    if (mode === 'request') continue;
-    const row = updates.get(id);
-    if (row?.sourceHash !== sourceHash || !complete(row)) throw new Error('Missing, stale or incomplete translation: ' + id);
-    if (group === 'notes') {
-      // The prepare job generates requests before installing Markdown dependencies.
-      const { markdownShape } = await import('./markdown-shape.mjs');
-      if (!isDeepStrictEqual(markdownShape(source.body), markdownShape(row.bodyZh))) {
-        throw new Error('Markdown structure, code or links changed: ' + id);
-      }
-    }
-    next[group][id] = { sourceHash, ...Object.fromEntries(fields[group].map(field => [field, row[field]])) };
+    request[group].push(task);
+    if (mode === 'apply') next[group][id] = apply(row);
     updates.delete(id);
   }
   if (updates.size) throw new Error('Unexpected translation: ' + [...updates.keys()].join(', '));

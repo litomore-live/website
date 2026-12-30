@@ -15,10 +15,16 @@ try {
     await mkdir(directory, { recursive: true });
     await writeFile(join(directory, path === '/404/' ? '404.html' : 'index.html'), html);
   }
+  const { legacyPaths, content } = await server.ssrLoadModule('/src/content.ts');
+  const rules = [...legacyPaths].flatMap(([from, to]) =>
+    [from, from.slice(0, -1), from + 'index.html'].map(source => source + ' ' + to + ' 301'));
+  await writeFile('dist/_redirects', rules.join('\n') + '\n');
   await writeFile('dist/sitemap.xml', renderSitemap());
   for (const locale of locales) {
     await writeFile(join('dist', notesFeedPath(locale)), renderFeed(locale));
   }
+  const { renderCards } = await import('./social-cards.mjs');
+  await renderCards(content);
   console.log('Pre-rendered %d pages and 404.html.', paths.length);
 } finally {
   await server.close();

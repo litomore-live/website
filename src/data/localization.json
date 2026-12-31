@@ -1,30 +1,37 @@
 {
   "notes": {
     "2026-12-30": {
-      "sourceHash": "f3b894e9fd85bd0d7be42223f4b95fb14802ef7069278e29fa5e4ece677b4684",
-      "titleEn": "A browser generator for Simple Icons Font",
-      "titleZh": "在浏览器里生成 Simple Icons 字体",
-      "summaryEn": "I built a browser tool to preview and export Simple Icons fonts. Experimental SIFM metadata tells apps how many terminal cells each icon needs.",
-      "summaryZh": "我做了一个浏览器工具，用来预览和导出 Simple Icons 字体。应用可以读取实验性的 SIFM 元数据，算出每个图标需要预留多少个终端单元格。",
+      "sourceHash": "bcec352fbd7e1781a8b2a6e38bf6e3c225a748b412561bcf7827f01bd5605273",
+      "titleEn": "Simple Icons Font, a macOS chat app, note links and new Shields.io badges",
+      "titleZh": "Simple Icons Font、macOS 弹幕应用、笔记链接与新版 Shields.io 徽章",
+      "summaryEn": "I built a browser generator for Simple Icons Font and a native macOS preview for my Bilibili chat reader. I also updated note URLs and translation caching on litomore.live, and opened a Shields.io PR to retire the remaining Libraries.io badges and add ecosyste.ms dependent counts.",
+      "summaryZh": "我为 Simple Icons Font 制作了浏览器生成器，并为 Bilibili 弹幕阅读器制作了原生 macOS 预览应用。我还更新了 litomore.live 的笔记链接和翻译缓存，并提交了一个 Shields.io PR，停用剩余的 Libraries.io 徽章并新增 ecosyste.ms 依赖数量徽章。",
       "keywordsEn": [
         "Simple Icons Font",
-        "cell widths",
-        "font generator",
-        "SIFM"
+        "terminal cell widths",
+        "macOS chat app",
+        "note URLs",
+        "Shields.io badges",
+        "ecosyste.ms"
       ],
       "keywordsZh": [
         "Simple Icons Font",
-        "单元格宽度",
-        "字体生成器",
-        "SIFM"
+        "终端单元格宽度",
+        "macOS 弹幕应用",
+        "笔记 URL",
+        "Shields.io 徽章",
+        "ecosyste.ms"
       ],
       "projects": [
-        "simple-icons"
+        "simple-icons",
+        "blivechat-say",
+        "website",
+        "shields"
       ],
       "slug": "simple-icons-font-generator",
-      "bodyZh": "上周我[让 Kitty 中的 Go 标志占了五个单元格](2026-12-23.md)。现在，我可以把[这个示例的链接](https://simpleicons.org/font?style=code&maxCells=7&slug=go)发给终端开发者，他们就能在浏览器里构建字体。他们的应用可以在下载的文件中查找 `go`，并算出需要预留多少个单元格。\n\n## 构建贴合我文字的 Simple Icons 字体\n\n我希望 [Simple Icons Font](https://github.com/simple-icons/simple-icons-font) 中的图标能与 Fira Code 对齐。图标字体原本有自己固定的度量值，因此我制作了一个[实验性的字体生成器](https://simpleicons.org/font)，可以在 `H` 和 `xg` 之间放入图标，查看基线的位置，并调整图标的大小和位置。\n\n在[第一版原型](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-30/fira-code-prototype.webp)中，我用 Fira Code 作为示例，并给 GitHub 图标分配了一个 ASCII 字符的宽度。这留给图标的空间很小。于是我把默认字体改成了系统等宽字体，并让 Regular 占两个单元格，也就是一个全角 CJK 字符通常占用的宽度。\n\n![Fira Code 原型的矢量重建图。一个蓝色的 GitHub 图标位于 H 和 xg 之间，占一个单元格，并带有大写字母高度、x 高度和基线的参考线。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-30/fira-code-prototype.svg)\n\n[生成器](https://github.com/simple-icons/simpleicons.org/commit/7d42b210910819a07322ef119bc12695d00c5cde)会估算系统字体的度量值。打开字体文件则能得到准确数值。在支持 **System fonts** 的浏览器中，我可以直接选择已安装的字体。\n\n这两种下载方式我都用 Fira Code 试过了。一种生成的是独立的图标字体，另一种则把文字和图标放进同一个文件。如果两种字体有共用的码位，页面会列出受影响的图标，并建议一个空闲的 Unicode 范围。文件只留在我的电脑上。\n\n### 下一个字母落在哪里？\n\n我把同一个 Go 字符三次放在 `A` 和 `B` 之间。沿着绿线就能看到 `B` 从哪里开始。在这个半 em 网格上，**Regular** 给 Go 分配两个单元格。[**Fit**](https://simpleicons.org/font?style=fit&slug=go) 让标志保持比例并占满高度，算下来约为 5.35 个单元格。[**Code**](https://github.com/simple-icons/simple-icons-font/pull/250) 则把这个宽度取整为五。\n\n![同一网格上的三行 A、Go 和 B。在 Regular 中，B 从 Go 起点后两个单元格处开始；在 Fit 中约在 5.35 个单元格后；在 Code 中则在五个单元格后。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-30/go-widths.svg)\n\n这些是字体中记录的宽度。终端仍然需要预留这些空间。在我的 [Font-Aware 原型](https://github.com/LitoMore/terminal-font-aware-cell-widths) 中，Kitty 会按自己的网格测量字形。在 [Font-Provided 演示](https://github.com/LitoMore/terminal-font-provided-cell-widths) 中，应用会从 Code 读取建议宽度，在自己的布局里按五个单元格计数，再用 `w=5` 向 Kitty 请求五个单元格。\n\n### 尝试七单元格上限\n\n对于单行显示，[OSC 66](https://sw.kovidgoyal.net/kitty/text-sizing-protocol/#the-escape-code) 允许应用为每个字符请求最多七个单元格。我以前构建字体时会设置 `SI_FONT_CODE_MAX_CELLS=7`。现在，我可以在下载前，在[不设上限的 AMG](https://simpleicons.org/font?style=code&slug=amg) 和[上限为七的 AMG](https://simpleicons.org/font?style=code&maxCells=7&slug=amg) 之间切换。\n\n![在相同字号下，AMG 字标在 Simple Icons Code 中横跨 20 个单元格。设置七单元格上限后，整个字标会按比例缩小，以适配前七个单元格。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-30/amg-limit.svg)\n\nAMG 从 20 个单元格缩小到七个。Go 仍然占五个单元格。试着在 **Max cells per icon** 下输入 `3`，再切换回 Go。现在它也会缩小。清空输入框即可取消上限。\n\n### 应用怎么知道 Go 需要五个单元格？\n\n我最初的演示假设一个单元格是半个 em。把单元格宽度改成可调之后，应用要怎么知道我选的是多少？而且，如果我把图标移到另一个 Unicode 范围，它一开始又该怎么找到 Go？\n\n我加入了 [Simple Icons Font 元数据（`SIFM`）](https://github.com/LitoMore/terminal-font-provided-cell-widths/blob/f54af3a6825f16e574e6a09f087fde249ef96454/docs/SIFM.md)，这是字体的 OpenType `meta` 表中的一条实验性 JSON 记录。[生成器会把它写入每个导出文件](https://github.com/simple-icons/simpleicons.org/commit/cdb26ceee79304003c41467bdf150b98de4dbe14)。`icons` 映射会把每个 slug 与该文件中的码位对应起来。我把图标与 Fira Code 合并，并保留 Fira Code 原有的字符时，有 12 个图标被排除在映射之外，最终剩下 3,468 个。\n\n在我的两个 Code 导出文件中，`SIFM.icons.go` 都给出了 `U+EE86`。应用会在 `cmap` 中找到该字形，从 `hmtx` 读取它的步进宽度，再除以 `SIFM.cellWidth`。合并字体后这些数值发生了变化，但 Go 仍然占五个单元格。\n\n| Code 导出 | Go 步进宽度（字体单位） | 单个单元格（字体单位） | 单元格数 |\n| --- | ---: | ---: | ---: |\n| 仅图标 | 3,000 | 600 | 5 |\n| 与 Fira Code 合并 | 4,875 | 975 | 5 |\n\n[Font-Provided 演示](https://github.com/LitoMore/terminal-font-provided-cell-widths/tree/f54af3a6825f16e574e6a09f087fde249ef96454#look-up-an-icon-by-slug)无需打开 Kitty，就能在其随附的 Code 7 字体中查询任意 slug。下面是我在项目根目录下查询 GitHub 和 Go 得到的结果。\n\n```sh\nuv run --locked python demo/osc66.py --lookup github\n# github U+EE68 w=2\nuv run --locked python demo/osc66.py --lookup go\n# go U+EE86 w=5\n```\n",
+      "bodyZh": "上周，我[在 Kitty 中给 Go 标志分配了五个单元格](2026-12-23.md)。现在，我可以把[这个示例的链接](https://simpleicons.org/font?style=code&maxCells=7&slug=go)发给终端开发者，他们就能在浏览器里构建字体。他们的应用可以在下载的文件中查找 `go`，并算出需要预留多少个单元格。我还开发了一个原生 macOS 弹幕阅读器，更新了笔记网站，并制作了一对新 Shields.io 徽章。\n\n## 构建贴合我文字的 Simple Icons 字体\n\n我希望 [Simple Icons Font](https://github.com/simple-icons/simple-icons-font) 中的图标能与 Fira Code 对齐。图标字体原本有自己固定的度量值，因此我制作了一个[实验性的字体生成器](https://simpleicons.org/font)，可以在 `H` 和 `xg` 之间放入图标，查看基线的位置，并调整图标的大小和位置。\n\n在[第一版原型](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-30/fira-code-prototype.webp)中，我用 Fira Code 作为示例，并给 GitHub 图标分配了一个 ASCII 字符的宽度。这留给图标的空间很小。于是我把默认字体改成了系统等宽字体，并让 Regular 占两个单元格，也就是一个全角 CJK 字符通常占用的宽度。\n\n![Fira Code 原型的矢量重建图。一个蓝色的 GitHub 图标位于 H 和 xg 之间，占一个单元格，并带有大写字母高度、x 高度和基线的参考线。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-30/fira-code-prototype.svg)\n\n[生成器](https://github.com/simple-icons/simpleicons.org/commit/7d42b210910819a07322ef119bc12695d00c5cde)会估算系统字体的度量值。打开字体文件则能得到准确数值。在支持 **System fonts** 的浏览器中，我可以直接选择已安装的字体。\n\n这两种下载方式我都用 Fira Code 试过了。一种生成的是独立的图标字体，另一种则把文字和图标放进同一个文件。如果两种字体有共用的码位，页面会列出受影响的图标，并建议一个空闲的 Unicode 范围。文件只留在我的电脑上。\n\n### 下一个字母落在哪里？\n\n我把同一个 Go 字符三次放在 `A` 和 `B` 之间。沿着绿线就能看到 `B` 从哪里开始。在这个半 em 网格上，**Regular** 给 Go 分配两个单元格。[**Fit**](https://simpleicons.org/font?style=fit&slug=go) 让标志保持比例并占满高度，算下来约为 5.35 个单元格。[**Code**](https://github.com/simple-icons/simple-icons-font/pull/250) 则把这个宽度取整为五。\n\n![同一网格上的三行 A、Go 和 B。在 Regular 中，B 从 Go 起点后两个单元格处开始；在 Fit 中约在 5.35 个单元格后；在 Code 中则在五个单元格后。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-30/go-widths.svg)\n\n这些是字体中记录的宽度。终端仍然需要预留这些空间。在我的 [Font-Aware 原型](https://github.com/LitoMore/terminal-font-aware-cell-widths) 中，Kitty 会按自己的网格测量字形。在 [Font-Provided 演示](https://github.com/LitoMore/terminal-font-provided-cell-widths) 中，应用会从 Code 读取建议宽度，在自己的布局里按五个单元格计数，再用 `w=5` 向 Kitty 请求五个单元格。\n\n### 尝试七单元格上限\n\n对于单行显示，[OSC 66](https://sw.kovidgoyal.net/kitty/text-sizing-protocol/#the-escape-code) 允许应用为每个字符请求最多七个单元格。过去构建字体时，我会设置 `SI_FONT_CODE_MAX_CELLS=7`。现在，我可以在下载前，在[不设上限的 AMG](https://simpleicons.org/font?style=code&maxCells=&slug=amg)和[上限为七的 AMG](https://simpleicons.org/font?style=code&maxCells=7&slug=amg)之间切换。\n\n![在相同字号下，AMG 字标在 Simple Icons Code 中横跨 20 个单元格。设置七单元格上限后，整个字标会按比例缩小，以适配前七个单元格。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-30/amg-limit.svg)\n\nAMG 从 20 个单元格缩小到七个。Go 仍然占五个单元格。试着在 **Max cells per icon** 下输入 `3`，再切换回 Go。现在它也会缩小。清空输入框即可取消上限。\n\n### 应用怎么知道 Go 需要五个单元格？\n\n我最初的演示假设一个单元格是半个 em。把单元格宽度改成可调之后，应用要怎么知道我选的是多少？而且，如果我把图标移到另一个 Unicode 范围，它一开始又该怎么找到 Go？\n\n我加入了 [Simple Icons Font 元数据（`SIFM`）](https://github.com/LitoMore/terminal-font-provided-cell-widths/blob/f54af3a6825f16e574e6a09f087fde249ef96454/docs/SIFM.md)，这是字体的 OpenType `meta` 表中的一条实验性 JSON 记录。[生成器会把它写入每个导出文件](https://github.com/simple-icons/simpleicons.org/commit/cdb26ceee79304003c41467bdf150b98de4dbe14)。`icons` 映射会把每个 slug 与该文件中的码位对应起来。我把图标与 Fira Code 合并，并保留 Fira Code 原有的字符时，有 12 个图标被排除在映射之外，最终剩下 3,468 个。\n\n在我的两个 Code 导出文件中，`SIFM.icons.go` 都给出了 `U+EE86`。应用会在 `cmap` 中找到该字形，从 `hmtx` 读取它的步进宽度，再除以 `SIFM.cellWidth`。合并字体后这些数值发生了变化，但 Go 仍然占五个单元格。\n\n| Code 导出 | Go 步进宽度（字体单位） | 单个单元格（字体单位） | 单元格数 |\n| --- | ---: | ---: | ---: |\n| 仅图标 | 3,000 | 600 | 5 |\n| 与 Fira Code 合并 | 4,875 | 975 | 5 |\n\n[Font-Provided 演示](https://github.com/LitoMore/terminal-font-provided-cell-widths/tree/f54af3a6825f16e574e6a09f087fde249ef96454#look-up-an-icon-by-slug)无需打开 Kitty，就能在其随附的 Code 7 字体中查询任意 slug。下面是我在项目根目录下查询 GitHub 和 Go 得到的结果。\n\n```sh\nuv run --locked python demo/osc66.py --lookup github\n# github U+EE68 w=2\nuv run --locked python demo/osc66.py --lookup go\n# go U+EE86 w=5\n```\n\n## 为我的 Bilibili 弹幕阅读器开发原生 macOS 应用\n\n我用 MyGo 构建了一个[桌面预览应用](https://github.com/litomore-live/blivechat-say/commit/18974357de8643f7575f75e85fb9ae90ae5b599d)，将 BLiveChat、Voices 和语音插件连同其 Apple Silicon 运行时一起打包。房间窗口和菜单栏可以[启动和停止本地服务](https://github.com/litomore-live/blivechat-say/commit/00a3a284a6618782f0d471ce4d8b1b118d894bac)，原生语音控制台与现有浏览器界面使用相同的设置 API。运行 `npm run desktop:dev -- --attach` 会连接到现有插件，而不是再启动一个实例。\n\n## 保持笔记链接和译文稳定\n\n我[更新了 litomore.live](https://github.com/litomore-live/website/commit/38dad2e7be83253fd936c3a8347780cf175019d7)，加入了描述性的笔记 URL、从仅含日期的旧链接跳转的重定向，以及按项目分组的关联文章。RSS 标识符保持不变。翻译流程还会复用未改动的 Markdown 区块，只将新增或修改的内容发送给 DeepSeek。\n\n## 将依赖项计数迁移到 ecosyste.ms\n\n在将 Bower 从 Libraries.io 迁移出去后，我[提交了一个 PR](https://github.com/badges/shields/pull/12420)，停用剩余的五个 Libraries.io 徽章，并移除其 API 客户端和令牌池。两个新的 ecosyste.ms 徽章分别显示依赖包和依赖仓库的数量。它们接受带作用域的名称（例如 `@babel/core`），并共用 Bower 现有的 API 客户端。不同提供商统计出的数量可能不同，因此新徽章使用新 URL，而不是静默替换旧数据。\n",
       "blockHashes": [
-        "b87b363ed5f71f13bbacb11abc97af48e8b25c273233a2a8cecbba2eacdf882b",
+        "9fdea61cf79e262ad2167722608ef6e41fb003068c07f72e828a1458172910f9",
         "402b1ee546718d725e260a7ded7a75a04057ddb3dc08feb82f6cf136900c1295",
         "9210622c74bdedfbb1089ee6277fcfdb306e77ed79712b83b1b38e60b3941bde",
         "73bae0313411fa8dfa3b63d8cc589b492dac7e4dd0ac78d34da53171ff28984c",
@@ -36,7 +43,7 @@
         "06f44e65a988b2b6b4291984beebac04afebcabbdd3f3de9600e5e4da747f019",
         "170ceb855417edd9c1babe166e9374fa6729319845d0e0fe7d4dc1a6e39cff53",
         "6b84cb1c9f59fcb893a9d57cd5379a57b82f0b0ceb88aa33d8d0f09d3f642d52",
-        "f4f60ed08dd15016c66d5122bd004734bc67a696dc2c62623b5e4c0c507b6ca8",
+        "7d18daa3d4acdf4a5cdd0f5cb6a84602a634649865e823d6a027a1fafd4c42dd",
         "b030c76af5f3fb043b6bb8e4abe4361981134dbacb195be983434099e72d7017",
         "fc9121e2f014ed1c86cc364f886b85a1479d1fc82801d133161fce43741d3a4d",
         "8cee523a29c4fc56e69214f1143d7e7e54b0bcf8f3e49ca99e69400e421aee2a",
@@ -45,7 +52,13 @@
         "9079bbb77b7b8b62c5ff2ca082d47766471b18a6b85a6c14240341681d31f172",
         "f5cdc384bb78a43d2c10d883f942edd4ed6476b1f7f2af1fda8e0f0d214b3e34",
         "65b0bd3297a5ba52a20c153f83f4f6924e6dfc308d511cb60460b76f5f80bff8",
-        "83a363b36f45f433b3b571d1c7d924f748d8ddac005235784405ab3c9a60137e"
+        "83a363b36f45f433b3b571d1c7d924f748d8ddac005235784405ab3c9a60137e",
+        "32174e6dc98fe9c372d45bddba2af4c49888994b3b15bc6c8627aad76325a355",
+        "ed147b06a8f6e62e8fc26a6d958ed500b081c8c4c175a98a090ca34bd492c0f5",
+        "cd4bd18ded1f8f67abf8850ad04bf57edd91b6fd1715d42ca9e0c0b98756c70c",
+        "fea179932bd5a8c80364e78014d6139f3c5bd9939af4852b19a9754794af2830",
+        "0062de60dfcea73820913238de98ef58f07d490fbc330da3141d206c4280388b",
+        "7592129aa862aff02873a1206e2bc03aedba01dcfc0fff744b27771fa11f9df3"
       ]
     },
     "2026-12-29": {

@@ -1,5 +1,53 @@
 {
   "notes": {
+    "2026-12-31": {
+      "sourceHash": "4d51fcc15784c42f8ef60ea66249467e2d65718c53870d5f80a94332ba0c0851",
+      "titleEn": "Simple Icons terminal sizing, CDN fixes, and Kando color previews",
+      "titleZh": "Simple Icons 终端宽度适配、CDN 修复与 Kando 颜色预览",
+      "summaryEn": "I added an OSC 66 terminal-width experiment and an SIF suffix to the Simple Icons font generator, fixed CDN path handling, proposed color previews for Kando's icon picker, and updated my agent skills collection.",
+      "summaryZh": "我为 Simple Icons 字体生成器加入了 OSC 66 终端宽度实验和 SIF 后缀，修复了 CDN 路径处理，为 Kando 图标选择器提出了颜色预览方案，并更新了自己的编程助手技能合集。",
+      "keywordsEn": [
+        "Simple Icons",
+        "OSC 66",
+        "terminal sizing",
+        "Kando",
+        "icon picker",
+        "agent skills"
+      ],
+      "keywordsZh": [
+        "Simple Icons",
+        "OSC 66",
+        "终端宽度",
+        "Kando",
+        "图标选择器",
+        "编程助手技能"
+      ],
+      "projects": [
+        "simple-icons"
+      ],
+      "slug": "simple-icons-terminal-kando-color-preview",
+      "bodyZh": "我在 Simple Icons 字体生成器中加入了一项终端实验，讨论了 Kando 图标选择器的后续改动，并更新了自己的编程助手技能合集。\n\n## Simple Icons\n\n### 无需安装字体即可测试宽字符\n\n我将[宽终端图标背后的故事](https://github.com/simple-icons/simpleicons.org/commit/99f2a0898d8a9e8570406c1919136b4e4db04e56)加入了字体生成器，并对比了 GitHub、Go 和 AMG。Kovid Goyal 对 [Kitty 的反馈](https://github.com/kovidgoyal/kitty/issues/11160#issuecomment-7977884349)促使我改为让字体推荐宽度，再由应用预留相应数量的单元格。\n\n无需下载图标字体也能试用 [OSC 66](https://sw.kovidgoyal.net/kitty/text-sizing-protocol/#the-escape-code)。这条命令会让终端为一个普通的 `X` 分配五个单元格：\n\n```sh\nprintf '1234567\\nA\\033]66;w=5;X\\007B\\n'\n```\n\n如果 `B` 落在 `7` 下方，说明终端遵循了宽度请求；如果只看到 `AB`，说明终端忽略了该序列。我想了解哪些终端支持这一功能，以及字体元数据查询在 SSH 环境下可以如何实现。[分享你的测试结果](https://github.com/LitoMore/terminal-font-provided-cell-widths/issues)。\n\n![OSC 66 宽度测试的两种可能输出：A 和 X，其中为 X 预留五个单元格，B 位于第七列；或者序列被忽略时显示 AB。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-31/osc66-width-test.svg)\n\n合并后的字体现在使用 [`SIF` 后缀](https://github.com/simple-icons/simpleicons.org/commit/96a7e057143bd97a5502c09f1ba38f0113d4bb5a)，以区别于原始文本字体，同时保留字体的字重和样式信息。\n\n### 在 CDN 上保留请求路径\n\n我[修复了 Node.js HTTP 适配器](https://github.com/LitoMore/simple-icons-cdn/commit/24beafe5198d9f6b1eac92f792b669fb1fb59185)，让多余的前导斜杠保留在路径中，而不会被解释为主机名。[测试](https://github.com/LitoMore/simple-icons-cdn/actions/runs/52790912833)覆盖了未匹配路径返回 404，以及有效的绝对请求 URL 返回与其普通路径相同的 SVG。\n\n## Kando 图标选择器中的颜色预览\n\nSchneegans 试用了[我的图标编辑器](https://github.com/kando-menu/kando/pull/1678)，并建议在整个网格中显示所选颜色。我同意这一建议，并提出根据选中的图标决定“所有图标”中显示哪些颜色控件。例如，选择红色会让 Material Symbols 和 Simple Icons 变为红色，而表情符号则保持不变。\n\n![Kando“所有图标”网格的拟议概念插图，展示原始颜色和选中红色后的效果。Material Symbols 和 Simple Icons 会重新着色，而表情符号仍保持黄色。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-31/kando-color-preview.svg)\n\nJosh 的[所有图标 PR](https://github.com/kando-menu/kando/pull/1685) 涉及选择器中的相同部分。我会等它合入后再变基，并进行[颜色预览调整](https://github.com/kando-menu/kando/pull/1678#issuecomment-8256348442)。\n\n## LitoMore Daily Skills\n\n我重命名了自己的[编程助手技能合集](https://github.com/LitoMore/skills)，并为它换上了新的[单色横幅](https://github.com/LitoMore/skills/commit/6a5dffb64914fd9ef35af0335b5c704d10636e28)。[拉取请求贡献者审查技能](https://github.com/LitoMore/skills/commit/91b7e63eacd010c9b6dc8ff55aa5b0b6c2108da2)现在会要求编程助手查看具体的提交内容和对反馈的回复，而不是依据活跃度统计来评判贡献者。我还更新了[提交消息](https://github.com/LitoMore/skills/commit/9ed5e8e4fbdb526aa43f9738a555f826479598c4)和 [GPG 签名](https://github.com/LitoMore/skills/commit/d6a51dec468d3571660fcf23fd11f0c143eb1fe7)技能：不再添加编程助手的共同作者尾注，签名则遵循所请求的 Git 参数和生效配置。\n\n![黑白 LitoMore Daily Skills 横幅，画面中一叠微笑的技能卡片竖起大拇指。](https://raw.githubusercontent.com/litomore-live/notes/main/notes/2026/2026-12-31/skills-banner.webp)\n",
+      "blockHashes": [
+        "2a7457cdc75d48c6571711cc4025cb6097982ad4c56fb1814f39d79c616d1e36",
+        "5ba1e93814516358d7d1c6f330b4444b02bc43845b78d9e37fd257177711c60b",
+        "8fc8c097a152d9ed6c753eba33dfcc2510a1dd198744e8ad9525070fde645d30",
+        "a19647c8e86a58444ff9db70fad2f113b2e76a13a40781e35a35b10685c27d05",
+        "4c1b63833936b6fcd9590a73137935dd2efed1ea1da473aa70a1b6004fdacfc3",
+        "1ee6c6df648c948e1a0f3fa44eefae5b68ff01bdfd67330c6f6c6fad01cf13bd",
+        "cef44f7e4f1e85ab94a8cff8749991722f656debbb893eda1efdbb93e01cd222",
+        "6092cfe7a503da29d1cae1dc5f723f6953ba3fc3e712a12e8ed3131465acbc46",
+        "a9fad2de5260dd20b4432ba4363afaf6a35e71d1b6bcd434ba1a2b1cd99db058",
+        "5bb8c87f745a9958a718f8b141eb5d74b37fe5ccf3cd554385915530ed1a666d",
+        "dd2120f89aa5afe281beca282032ec6517bf885cc755de621f5516730db3dc1a",
+        "fe5e2fa2ba315e64b057ee3194a85fe2e630779321be6b33086571a1ca970ac4",
+        "3a3633d7cd830da78d56ba63f0b9f350b0ae2cdb08ae57446e85db0ba22504e9",
+        "6f6e1b31741f527d2edfea2ab57e2db572e7b2dc643088b2b1c9a0c5ea512203",
+        "3d056c2c93c7c628b3fc4e48e7c96b61fc8f7bc913d84779fa93dd32b231fe16",
+        "236e2d3eb1ebcf991eedc9c01f2ef2008a96cb71444cbfac79fef57858063c5f",
+        "0b1860e10edf31cbe6fedfd9bc47c01d73ef6ddb7875ca76cf13a9031300d333",
+        "15b660a440c233c263befee2922fb35ec625f874e4f9fbb6076882a8e6fa3db8"
+      ]
+    },
     "2026-12-30": {
       "sourceHash": "bcec352fbd7e1781a8b2a6e38bf6e3c225a748b412561bcf7827f01bd5605273",
       "titleEn": "Simple Icons Font, a macOS chat app, note links and new Shields.io badges",

@@ -54,9 +54,10 @@ function LanguagePicker({ page }: { page: string }) {
 }
 function Header({ page }: { page: string }) {
   const { t, href } = useLocale();
+  const section = page.startsWith('/projects/') ? '/notes/' : page;
   const items = [{ href: '/', label: 'Home', icon: Home }, { href: '/notes/', label: 'Notes', icon: Notebook }, { href: '/voices/', label: 'Voices', icon: Headphones }] as const;
   return <header className="site-header"><div className="wrap header-row"><Brand/><nav aria-label={t('Main navigation')}>
-    {items.map(({ href: target, label, icon: Icon }) => <Link key={target} to={href(target)} aria-current={(target === '/' ? page === '/' : page.startsWith(target)) ? 'page' : undefined}><Icon/>{t(label)}</Link>)}
+    {items.map(({ href: target, label, icon: Icon }) => <Link key={target} to={href(target)} aria-current={(target === '/' ? section === '/' : section.startsWith(target)) ? 'page' : undefined}><Icon/>{t(label)}</Link>)}
   </nav><div className="header-links">
     <LanguagePicker page={page}/>
     <a className="github-link" href={organization} aria-label="LitoMore Live GitHub"><GitHubMark/><span>GitHub</span><ArrowUpRight size={16}/></a>

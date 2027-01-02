@@ -40,23 +40,52 @@ export const liveRoom = 'https://live.bilibili.com/21532777';
 export const organization = 'https://github.com/litomore-live';
 
 export type Note = typeof content.en.notes[number];
-export const projectFor = (path: string) => content[localeOf(path)].projects.find(project => project.url === path);
+export type Project = typeof content.en.projects[number];
+
+const pageSize = 10;
+export const archiveUrl = (base: string, page: number) => page === 1 ? base : base + 'page/' + page + '/';
+
+function archivePages(locale: Locale, project?: Project) {
+  const base = project?.url ?? localPath('/notes/', locale);
+  const notes = project?.notes ?? content[locale].notes;
+  const pages = Math.max(1, Math.ceil(notes.length / pageSize));
+  return Array.from({ length: pages }, (_, index) => {
+    const start = index * pageSize;
+    return [archiveUrl(base, index + 1), {
+      base, project, notes, pages, page: index + 1, start, items: notes.slice(start, start + pageSize),
+    }] as const;
+  });
+}
+
+export const archives = new Map(locales.flatMap(locale => [
+  ...archivePages(locale),
+  ...content[locale].projects.flatMap(project => archivePages(locale, project)),
+]));
+export type Archive = NonNullable<ReturnType<typeof archives.get>>;
+
 export function pageTitle(path: string) {
   const page = basePath(path);
   const locale = localeOf(path);
   if (page === '/') return translate(locale, 'LitoMore Live — Open Source Development on Bilibili');
-  const project = projectFor(path);
-  if (project) return translate(locale, 'Stream notes for {project}').replace('{project}', project.name) + ' · LitoMore Live';
+  const archive = archives.get(path);
+  if (archive) {
+    const name = archive.project
+      ? translate(locale, 'Stream notes for {project}').replace('{project}', archive.project.name)
+      : translate(locale, 'Open Source Development Notes');
+    const number = archive.page > 1 ? ' · ' + translate(locale, 'Page {page}').replace('{page}', String(archive.page)) : '';
+    return name + number + ' · LitoMore Live';
+  }
   const name = content[locale].notes.find(note => note.url === localPath(page, locale))?.title
-    ?? translate(locale, page === '/notes/' ? 'Open Source Development Notes'
-        : page === '/voices/' ? 'Bilibili Chat Voice Samples & TTS' : 'Page not found');
+    ?? translate(locale, page === '/voices/' ? 'Bilibili Chat Voice Samples & TTS' : 'Page not found');
   return name + ' · LitoMore Live';
 }
-export const paths = locales.flatMap(locale => [
-  ...['/', '/notes/', '/voices/'].map(path => localPath(path, locale)),
-  ...content[locale].notes.map(note => note.url),
-  ...content[locale].projects.map(project => project.url),
-]);
+export const paths = [
+  ...locales.flatMap(locale => [
+    localPath('/', locale), localPath('/voices/', locale),
+    ...content[locale].notes.map(note => note.url),
+  ]),
+  ...archives.keys(),
+];
 export const legacyPaths = new Map(locales.flatMap(locale => content[locale].notes.map(note =>
   [localPath('/notes/' + note.date, locale), note.url] as const)));
 

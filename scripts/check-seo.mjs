@@ -51,7 +51,7 @@ for (const url of urls) {
   const image = await readFile('dist' + new URL(data.image).pathname);
   assert.equal(image.readUInt32BE(16), 1200);
   assert.equal(image.readUInt32BE(20), 630);
-  if (base.startsWith('/notes/') && base !== '/notes/') {
+  if (/^\/notes\/\d{4}-/.test(base)) {
     assert.equal(data['@type'], 'BlogPosting');
     assert.ok(Date.parse(data.datePublished) <= Date.parse(data.dateModified), url);
     assert.ok(sitemap.includes('<loc>' + url + '</loc><lastmod>' + data.dateModified + '</lastmod>'));

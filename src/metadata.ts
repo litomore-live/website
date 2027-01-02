@@ -1,4 +1,4 @@
-import { content, liveRoom, pageTitle, paths, projectFor } from './content';
+import { archives, content, liveRoom, pageTitle, paths } from './content';
 import { basePath, localeOf, locales, localPath, notesFeedPath, translate, type Locale } from './locale';
 
 const origin = 'https://litomore.live';
@@ -38,7 +38,8 @@ export function pageHead(path: string): HeadTag[] {
 
   const note = notes.find(item => item.url === page);
   const section = base === '/' ? 'home' : base === '/voices/' ? 'voices' : 'notes';
-  const project = projectFor(page);
+  const archive = archives.get(page);
+  const project = archive?.project;
   const imageAlt = note ? note.title + ' · ' + note.date : translate(locale, sections[section].imageAlt);
   const voiceDescription = locale === 'en'
     ? `Listen to ${voices.length} Chinese voice samples, filter by region and dialect, and copy a command to choose how your Bilibili chat messages sound.`
@@ -48,7 +49,7 @@ export function pageHead(path: string): HeadTag[] {
   const image = origin + '/social/' + (note ? locale + '/' + note.date : section) + '.png';
   const items = () => section === 'voices'
     ? voices.map(voice => ({ name: voice.label, url: url + '#' + voice.id }))
-    : (project?.notes ?? notes).map(item => ({ name: item.title, url: origin + item.url }));
+    : (archive?.items ?? notes).map(item => ({ name: item.title, url: origin + item.url }));
   const crumbs = [{ name: translate(locale, 'Home'), item: origin + localPath('/', locale) }];
   if (note || project) crumbs.push({ name: translate(locale, 'Stream notes'), item: origin + localPath('/notes/', locale) });
   crumbs.push({ name: note?.title ?? project?.name ?? translate(locale, section === 'voices' ? 'Chat voices' : 'Stream notes'), item: url });
@@ -115,8 +116,7 @@ export function renderSitemap() {
   const urls = paths.map(path => {
     const { notes } = content[localeOf(path)];
     const note = notes.find(note => note.url === path);
-    const collection = projectFor(path)?.notes ?? (basePath(path) === '/notes/' ? notes :
-      basePath(path) === '/' ? notes.slice(0, 3) : []);
+    const collection = archives.get(path)?.items ?? (basePath(path) === '/' ? notes.slice(0, 3) : []);
     const modified = note?.modified ?? collection.map(item => item.modified).sort().at(-1);
     return '  <url><loc>' + origin + path + '</loc>' + (modified ? '<lastmod>' + modified + '</lastmod>' : '') + '</url>';
   });

@@ -1,5 +1,35 @@
 {
   "notes": {
+    "2027-01-01": {
+      "sourceHash": "7d3dc7707d3c0197e58a62d8c35ad216b39b6279204b458f9e18ff3daf91dd0e",
+      "titleEn": "New polish-github-repo skill for LitoMore Daily Skills",
+      "titleZh": "LitoMore Daily Skills 新增 polish-github-repo 技能",
+      "summaryEn": "I added a skill to LitoMore Daily Skills that helps polish GitHub repositories, covering artwork, About metadata, community files, and website previews. The Daily Skills README banner is now a 1600 × 400 WebP that is 74% smaller while preserving the original PNG.",
+      "summaryZh": "我在 LitoMore Daily Skills 中新增了用于完善 GitHub 仓库的技能，涵盖仓库美术素材、About 元数据、社区文件和网站预览。Daily Skills README 的横幅现已改用 1600 × 400 的 WebP，体积缩小了 74%，同时保留了原始 PNG。",
+      "keywordsEn": [
+        "LitoMore Daily Skills",
+        "polish-github-repo",
+        "GitHub repository polishing",
+        "WebP banner",
+        "README artwork"
+      ],
+      "keywordsZh": [
+        "LitoMore Daily Skills",
+        "polish-github-repo",
+        "GitHub 仓库完善",
+        "WebP 横幅",
+        "README 美术素材"
+      ],
+      "projects": [],
+      "slug": "polish-github-repo-skill",
+      "bodyZh": "我在 LitoMore Daily Skills 中新增了一项用于完善 GitHub 仓库的技能。\n\n## 完善 GitHub 仓库\n\n[`polish-github-repo` 技能](https://github.com/LitoMore/skills/tree/632c5955123ea380da89fbd871e13f2d343274f6/skills/polish-github-repo)涵盖仓库美术素材、About 元数据、社区文件和网站预览。README 的撰写仍由单独的 `write-readme` 技能负责；如果本地未安装，新技能也可以在 GitHub 上查找它。\n\nDaily Skills README 现在使用一张 1600 × 400 的 WebP 横幅。它从 136 KB 降至约 36 KB，体积减少了 74%，同时保留了原始 PNG，并记录了[如何导出该横幅](https://github.com/LitoMore/skills/tree/632c5955123ea380da89fbd871e13f2d343274f6/.github/artwork)。\n",
+      "blockHashes": [
+        "61813e60b0b272b3322084b1c14f901f30455d2b90ec017c21491e7a00cc05ec",
+        "e21642938dc8364594455a7a5a6f39ce89248fee479f519c86c5ac197247a5ef",
+        "d660dc85e94b76a4028578107d9154a6ca1fbe06665b23422c0e4d774c925826",
+        "93fb8395af2d5d6a08bca95c7c134bca60c5f917e682e02e1008898d3a439f51"
+      ]
+    },
     "2026-12-31": {
       "sourceHash": "4d51fcc15784c42f8ef60ea66249467e2d65718c53870d5f80a94332ba0c0851",
       "titleEn": "Simple Icons terminal sizing, CDN fixes, and Kando color previews",

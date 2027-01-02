@@ -1,5 +1,12 @@
 [
   {
+    "date": "2027-01-01",
+    "file": "notes/2027/2027-01-01.md",
+    "published": "2027-01-02T21:33:58+08:00",
+    "modified": "2027-01-02T21:33:58+08:00",
+    "body": "I added a new skill to LitoMore Daily Skills for polishing GitHub repositories.\n\n## Polishing GitHub repositories\n\nThe [`polish-github-repo` skill](https://github.com/LitoMore/skills/tree/632c5955123ea380da89fbd871e13f2d343274f6/skills/polish-github-repo) covers repository artwork, About metadata, community files, and website previews. README writing stays in the separate `write-readme` skill, which the new skill can also look up on GitHub if it isn't installed locally.\n\nThe Daily Skills README now uses a 1600 × 400 WebP banner. It went from 136 KB to about 36 KB, a 74% reduction, while keeping the original PNG and documenting [how to export it](https://github.com/LitoMore/skills/tree/632c5955123ea380da89fbd871e13f2d343274f6/.github/artwork).\n"
+  },
+  {
     "date": "2026-12-31",
     "file": "notes/2026/2026-12-31.md",
     "published": "2027-01-01T19:24:01+08:00",
